@@ -1,0 +1,87 @@
+import json
+from pathlib import Path
+import pytest
+from fastapi.testclient import TestClient
+from app.engine import simulate, FIXTURES
+from app.models import CallInput
+from app.intelligence import extract_offline, faq_retrieve
+from app.main import app
+
+CASES=json.loads((Path(__file__).resolve().parents[1]/"data/scenarios.json").read_text())
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    monkeypatch.setenv("AI_MODE","offline")
+    monkeypatch.delenv("POSTGRES_DSN",raising=False)
+    monkeypatch.delenv("MONGO_URI",raising=False)
+
+@pytest.mark.parametrize("case",CASES,ids=lambda c:c["label"])
+def test_required(case):
+    r=simulate([CallInput.model_validate(case)])
+    assert r["results"][0]["status"]==case["expected"]
+    assert r["results"][0]["initial_key"]==case["key"]
+    assert len({(x["technician"],x["slot"]) for x in r["schedule"]})==len(r["schedule"])
+
+def test_batch():
+    r=simulate([CallInput.model_validate(c) for c in CASES])
+    assert [x["status"] for x in r["results"]]==[c["expected"] for c in CASES]
+    assert r["opt_out"]==["V08"]
+    assert r["results"][2]["waitlist"]["id"]=="W01"
+    assert len(r["schedule"])==10
+    assert len({(x["technician"],x["slot"]) for x in r["schedule"]})==10
+    assert r["results"][4]["alternatives"]
+
+def test_positive_confirmation():
+    r=simulate([CallInput(visit_id="V01",key="1",utterance="Problem: not draining; landmark: near library; 9 AM")])
+    assert r["results"][0]["status"]=="confirmed"
+    assert r["results"][0]["assigned"]["technician"]=="T01"
+
+def test_reschedule_available_and_waitlist():
+    r=simulate([CallInput(visit_id="V01",key="3",utterance="Problem: not draining; landmark: library; 4 PM")])
+    assert r["results"][0]["status"]=="rescheduled"
+    assert r["results"][0]["assigned"]["slot"]=="16:00"
+    assert r["results"][0]["waitlist"]["id"]=="W01"
+    assert r["results"][0]["waitlist"]["status"]=="waitlist_pending_confirmation"
+
+def test_hindi_and_urgent():
+    result=extract_offline("समस्या: पानी लीक; लैंडमार्क: पार्क; 2 बजे")
+    assert result.problem=="पानी लीक" and result.preferred_slot=="14:00"
+    # Hindi explicit landmark marker and safety detection.
+    assert extract_offline("जलने की गंध आ रही है").urgent
+    assert extract_offline("मुझे दोबारा कॉल मत करना").intent=="opt_out"
+
+def test_known_faq():
+    faq=faq_retrieve("What is the inspection charge?")
+    assert faq["found"] and faq["source"]=="FAQ-01"
+    assert not faq_retrieve("How much will the repair cost?")["found"]
+
+def test_reprompt_and_cancel():
+    r=simulate([CallInput(visit_id="V01",key="7",followup_key="2")])
+    x=r["results"][0]
+    assert x["initial_key"]=="7" and x["effective_key"]=="2" and x["status"]=="cancelled"
+    assert any(t["text"]=="7" for t in x["transcript"])
+def test_unknown_visit_and_duplicate():
+    with pytest.raises(ValueError): simulate([CallInput(visit_id="unknown")])
+    with pytest.raises(ValueError): simulate([CallInput(),CallInput()])
+def test_consent_priority():
+    r=simulate([CallInput(key="2",utterance="Do not call me again")])
+    assert r["results"][0]["status"]=="opt_out" and r["opt_out"]==["V01"]
+def test_no_invented_landmark():
+    r=simulate([CallInput(key="1",utterance="Problem: not draining; 9 AM")])
+    assert r["results"][0]["status"]=="needs_clarification"
+def test_http_and_static():
+    with TestClient(app) as c:
+        assert c.get("/").status_code==200 and "NexGenVoice AI" in c.get("/").text
+        assert c.get("/api/health").json()["graph"]=="LangGraph"
+        result=c.post("/api/evaluate").json()
+        assert all(e["pass"] for e in result["evaluation"])
+        assert result["stores"]=={"postgresql":"not configured","mongodb":"not configured"}
+        assert c.post("/api/simulate",json={"calls":[{"visit_id":"unknown"}]}).status_code==400
+        assert c.post("/api/simulate",json={"calls":[]}).status_code==422
+
+def test_complete_day():
+    with TestClient(app) as c:
+        r=c.post("/api/demo").json()
+        assert len(r["results"])==10
+        assert all(t["pass"] for t in r["evaluation"])
+        assert [v["status"] for v in r["results"][-2:]]==["confirmed","confirmed"]
+        assert len({(x["technician"],x["slot"]) for x in r["schedule"]})==len(r["schedule"])

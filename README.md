@@ -1,2 +1,105 @@
-# NexGenVoice-AI
-AI-powered voice-agent orchestration and intelligent technician scheduling using LangGraph, FastAPI, PostgreSQL and MongoDB.
+# NexGenVoice AI
+
+**Mock voice-agent orchestration and technician scheduling for repair visits.**
+
+An AI/ML internship assignment prototype by Zala Dhaval. Three LangGraph agents handle customer confirmation, bilingual structured extraction, grounded FAQ answers and conflict-free scheduling. The responsive dashboard exposes each decision, transcript, JSON extraction, human escalation and evaluation result.
+
+## Quick start (no API key required)
+
+Python 3.12 recommended. Use a virtual environment.
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# Linux/macOS:
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+Open http://127.0.0.1:8000. Click **Run 10-visit demo** or choose an individual scenario.
+The **Evaluation** view runs precisely the 8 required cases. API docs: http://127.0.0.1:8000/docs.
+
+Offline mode uses transparent rules for predictable example behavior, not an LLM.
+LangGraph and LangChain FAQ retrieval still run. The UI uses native HTML, CSS and JavaScript
+served by FastAPI to keep the two-day assignment reproducible and eliminate a separate Node build.
+
+## Optional Gemini + actual storage
+
+Copy `.env.example` to `.env` (never commit secrets). Set `AI_MODE=gemini`, `GOOGLE_API_KEY` and a model available in your account. With Docker installed:
+
+```bash
+docker compose up --build
+```
+The Compose app uses PostgreSQL and MongoDB services. Start with `AI_MODE=offline` to reproduce the tests, then try Gemini extraction using your credentials. Error fallback is reported in the extraction mode. Browser speech input requires microphone permission and browser speech support; no real phone call is placed.
+
+For a local app with external DBs, inject the env file:
+```bash
+uvicorn app.main:app --env-file .env --host 127.0.0.1 --port 8000
+```
+If using `--env-file`, install `python-dotenv` if needed. Unset database URLs for the no-database mode.
+
+## Assignment mapping
+
+| Required deliverable | Implementation |
+|---|---|
+| 10 visits / 3 technicians / 4 waitlist | data/fixtures.json; Run 10-visit demo |
+| Three agents + conditional routing | app/engine.py; actual LangGraph StateGraph |
+| Hindi/English structured output | app/intelligence.py, app/models.py; optional Gemini via LangChain |
+| RAG FAQ and price list | data/faq.json; LangChain BaseRetriever + source-id answers |
+| Human handoff | Conditional graph node, operator queue on dashboard |
+| PostgreSQL | db/schema.sql + app/storage.py; unique slot constraint |
+| MongoDB | app/storage.py; transcript/extraction/logs docs |
+| 8 tests and JSONL | tests/test_workflow.py, data/training_examples.jsonl |
+| Integration design | docs/integration-design.md, docs/architecture.md |
+| LangSmith traces | app/trace_demo.py; generate actual traces using your account |
+| Demo video | docs/demo-script.md; record the working app + real database and trace results |
+
+## Database rationale and demo
+
+Use PostgreSQL for relational integrity and atomic run persistence. Customer IDs, original visits,
+technicians, priority waiting list, responses and final reservations have explicit foreign keys.
+The **UNIQUE(run_id, service_date, technician_id, slot)** constraint prevents double booking
+within one isolated mock run. Production replaces run isolation with a shared booking domain and atomic transaction.
+
+Query tomorrow's schedule by technician:
+```bash
+docker compose exec -T postgres psql -U nexgen -d nexgenvoice < db/demo.sql
+```
+
+MongoDB stores flexible nested transcripts and agent decisions. After a run, show one actual saved document and the human-review query:
+```bash
+docker compose exec mongodb mongosh nexgenvoice --eval 'db.agent_calls.findOne()'
+docker compose exec mongodb mongosh nexgenvoice --eval 'db.agent_calls.find({handoff:true},{visit_id:1,status:1,reason:1}).toArray()'
+```
+Reproduce the integration smoke test with `docker compose exec app python -m app.verify_stores` (dedicated test databases only).
+
+Store status appears in the interface; a failed write is never labelled saved.
+Note: mock simulation state is computed in memory and then persisted. Cross-store writes are not atomic; the proposed production design uses a transactional outbox and idempotent consumers.
+
+## Generate real LangSmith traces
+
+Use your own LangSmith project and API key, enable `LANGSMITH_TRACING=true`, and run:
+```bash
+docker compose exec app python -m app.trace_demo
+```
+or export those environment variables locally, then `python -m app.trace_demo`.
+The script executes a real confirmation and a deliberately simulated provider timeout.
+The failure trace is intentionally labelled and is not a real outage. Open the project and copy
+both actual LangSmith links. No trace URLs are bundled because no credentials were supplied.
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+The eight mandatory scenarios and ten-customer simulation were tested locally in offline mode.
+19 automated tests passed. Test snapshot: docs/test-results.json. Browser interaction verified the 10-visit evaluation, slot conflict, schedule, handoffs and mobile overview. A mandatory slot conflict is handled without overwriting
+an existing assignment. Waitlist offers are tentative, not falsely confirmed.
+
+## Known scope and limitations
+
+- Mock field-service system; no real calls, no external booking integration.
+- Browser speech quality depends on platform. Text works independently.
+- Offline parser covers representative structured Hindi/English and edge cases, not all possible natural-language utterances. Gemini credentials are needed for model-based extraction.
+- PostgreSQL 16.16 and MongoDB 7.0.28 were tested on temporary local test databases. See docs/integration-verification.json for the combined database smoke test (both stores saved in the same 10-call run), plus docs/postgres-verification.json and docs/mongo-verification.json; run python -m app.verify_stores with configured test DBs for your own evidence.
+- Genuine LangSmith traces and final voiced demo video need the candidate's account / recording. Do not submit invented links.
+- Before an interview, review the actual code, run it on your laptop and practice the explanation in docs/interview-guide.md.

@@ -1,0 +1,65 @@
+{
+  "engine": "MongoDB",
+  "version": "7.0.28",
+  "status": "verified",
+  "call_documents": 10,
+  "human_handoffs": 6,
+  "example_document": {
+    "visit_id": "V06",
+    "transcript": [
+      {
+        "speaker": "agent",
+        "text": "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule."
+      },
+      {
+        "speaker": "customer",
+        "text": "1"
+      },
+      {
+        "speaker": "agent",
+        "text": "Thank you. Let us confirm your details."
+      },
+      {
+        "speaker": "agent",
+        "text": "Please tell me the appliance issue, address landmark, and preferred time."
+      },
+      {
+        "speaker": "customer",
+        "text": "There is a burning smell from the appliance"
+      },
+      {
+        "speaker": "agent",
+        "text": "I have flagged this as urgent for a human specialist. Do not use the appliance if unsafe."
+      }
+    ],
+    "extracted_json": {
+      "problem": "Reported possible appliance hazard",
+      "landmark": null,
+      "preferred_slot": null,
+      "intent": "continue",
+      "urgent": true,
+      "question": null
+    },
+    "decision_logs": [
+      {
+        "agent": "Calling agent",
+        "message": "Recorded initial input: '1'; effective: '1'"
+      },
+      {
+        "agent": "Detail agent",
+        "message": "Structured details extracted using offline-rule; FAQ not requested"
+      },
+      {
+        "agent": "Decision agent",
+        "message": "Potential appliance hazard requires immediate human review."
+      },
+      {
+        "agent": "Human handoff",
+        "message": "Escalation recorded with reason; no unsupported booking or pricing claim."
+      }
+    ],
+    "status": "urgent_handoff",
+    "handoff": true,
+    "reason": "Potential appliance hazard requires immediate human review."
+  }
+}

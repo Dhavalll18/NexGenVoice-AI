@@ -1,0 +1,28 @@
+{
+  "engine": "PostgreSQL",
+  "version": "16.16",
+  "status": "verified",
+  "persisted_rows": {
+    "customers": 14,
+    "visits": 10,
+    "technicians": 3,
+    "waiting_list": 4,
+    "call_responses": 10,
+    "final_schedule": 10
+  },
+  "duplicate_slots": 0,
+  "duplicate_insert_rejected": true,
+  "constraint": "final_schedule_run_id_service_date_technician_id_slot_key",
+  "status_counts": {
+    "cancelled": 1,
+    "confirmed": 2,
+    "invalid_key": 1,
+    "needs_clarification": 1,
+    "no_answer": 1,
+    "opt_out": 1,
+    "slot_conflict": 1,
+    "unknown_faq": 1,
+    "urgent_handoff": 1
+  },
+  "required_cases_passed": 8
+}

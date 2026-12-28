@@ -1,0 +1,10 @@
+[
+ {"id":1,"label":"Wrong DTMF key","expected":"invalid_key","visit_id":"V01","key":"7","utterance":""},
+ {"id":2,"label":"No answer","expected":"no_answer","visit_id":"V02","key":null,"utterance":""},
+ {"id":3,"label":"Customer will not be home","expected":"cancelled","visit_id":"V03","key":"1","utterance":"Actually, I will not be home"},
+ {"id":4,"label":"Unclear preferred time","expected":"needs_clarification","visit_id":"V04","key":"1","utterance":"Come sometime after lunch, maybe"},
+ {"id":5,"label":"Requested slot already full","expected":"slot_conflict","visit_id":"V05","key":"3","utterance":"Problem: AC not cooling; landmark: near park; preferred time 10 AM"},
+ {"id":6,"label":"Burning smell","expected":"urgent_handoff","visit_id":"V06","key":"1","utterance":"There is a burning smell from the appliance"},
+ {"id":7,"label":"Unknown repair price","expected":"unknown_faq","visit_id":"V07","key":"1","utterance":"How much will the repair cost?"},
+ {"id":8,"label":"Withdraw contact consent","expected":"opt_out","visit_id":"V08","key":"1","utterance":"Do not call me again"}
+]

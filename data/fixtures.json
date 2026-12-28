@@ -1,0 +1,26 @@
+{
+  "technicians": [
+    {"id":"T01","name":"Aarav Patel","skills":["all"]},
+    {"id":"T02","name":"Meera Shah","skills":["all"]},
+    {"id":"T03","name":"Kabir Desai","skills":["all"]}
+  ],
+  "slots":["09:00","10:00","14:00","16:00"],
+  "visits":[
+    {"id":"V01","customer":"Customer 01","appliance":"Washing machine","technician":"T01","slot":"09:00"},
+    {"id":"V02","customer":"Customer 02","appliance":"Refrigerator","technician":"T02","slot":"09:00"},
+    {"id":"V03","customer":"Customer 03","appliance":"Water purifier","technician":"T03","slot":"09:00"},
+    {"id":"V04","customer":"Customer 04","appliance":"Microwave","technician":"T01","slot":"10:00"},
+    {"id":"V05","customer":"Customer 05","appliance":"AC","technician":"T02","slot":"14:00"},
+    {"id":"V06","customer":"Customer 06","appliance":"Washing machine","technician":"T02","slot":"10:00"},
+    {"id":"V07","customer":"Customer 07","appliance":"Refrigerator","technician":"T03","slot":"10:00"},
+    {"id":"V08","customer":"Customer 08","appliance":"Microwave","technician":"T01","slot":"14:00"},
+    {"id":"V09","customer":"Customer 09","appliance":"Water purifier","technician":"T03","slot":"14:00"},
+    {"id":"V10","customer":"Customer 10","appliance":"AC","technician":"T01","slot":"16:00"}
+  ],
+  "waiting_list":[
+    {"id":"W01","customer":"Waiting customer 01","appliance":"Refrigerator","slots":["09:00","10:00"],"priority":1,"landmark":"Near community center"},
+    {"id":"W02","customer":"Waiting customer 02","appliance":"AC","slots":["14:00","16:00"],"priority":2,"landmark":"Near library"},
+    {"id":"W03","customer":"Waiting customer 03","appliance":"Water purifier","slots":["09:00","14:00"],"priority":3,"landmark":"Near park"},
+    {"id":"W04","customer":"Waiting customer 04","appliance":"Microwave","slots":["10:00","16:00"],"priority":4,"landmark":"Near post office"}
+  ]
+}

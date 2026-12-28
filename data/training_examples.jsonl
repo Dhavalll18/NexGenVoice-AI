@@ -1,0 +1,10 @@
+{"input":"Problem: not draining; landmark: library; 9 AM","output":{"problem":"not draining","landmark":"library","preferred_slot":"09:00","intent":"continue","urgent":false,"question":null}}
+{"input":"Problem: AC not cooling; landmark: park; 2 PM","output":{"problem":"AC not cooling","landmark":"park","preferred_slot":"14:00","intent":"continue","urgent":false,"question":null}}
+{"input":"समस्या: पानी लीक; लैंडमार्क: पार्क; 2 बजे","output":{"problem":"पानी लीक","landmark":"पार्क","preferred_slot":"14:00","intent":"continue","urgent":false,"question":null}}
+{"input":"समस्या: चालू नहीं हो रहा; लैंडमार्क: मंदिर; 10 बजे","output":{"problem":"चालू नहीं हो रहा","landmark":"मंदिर","preferred_slot":"10:00","intent":"continue","urgent":false,"question":null}}
+{"input":"Actually, I will not be home","output":{"problem":null,"landmark":null,"preferred_slot":null,"intent":"cancel","urgent":false,"question":null}}
+{"input":"Come sometime after lunch, maybe","output":{"problem":null,"landmark":null,"preferred_slot":null,"intent":"unclear","urgent":false,"question":null}}
+{"input":"There is a burning smell from the appliance","output":{"problem":"Reported possible appliance hazard","landmark":null,"preferred_slot":null,"intent":"continue","urgent":true,"question":null}}
+{"input":"How much will the repair cost?","output":{"problem":null,"landmark":null,"preferred_slot":null,"intent":"continue","urgent":false,"question":"How much will the repair cost?"}}
+{"input":"मुझे दोबारा कॉल मत करना","output":{"problem":null,"landmark":null,"preferred_slot":null,"intent":"opt_out","urgent":false,"question":null}}
+{"input":"Reschedule; problem: not cooling; landmark: post office; 4 PM","output":{"problem":"not cooling","landmark":"post office","preferred_slot":"16:00","intent":"reschedule","urgent":false,"question":null}}

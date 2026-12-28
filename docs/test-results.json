@@ -1,0 +1,249 @@
+{
+  "date": "2026-12-30",
+  "engine": "LangGraph",
+  "schedule": [
+    {
+      "id": "V01",
+      "customer": "Customer 01",
+      "appliance": "Washing machine",
+      "technician": "T01",
+      "slot": "09:00",
+      "status": "human_review",
+      "source": "original"
+    },
+    {
+      "id": "V04",
+      "customer": "Customer 04",
+      "appliance": "Microwave",
+      "technician": "T01",
+      "slot": "10:00",
+      "status": "human_review",
+      "source": "original"
+    },
+    {
+      "id": "V08",
+      "customer": "Customer 08",
+      "appliance": "Microwave",
+      "technician": "T01",
+      "slot": "14:00",
+      "status": "human_review",
+      "source": "original"
+    },
+    {
+      "id": "V10",
+      "customer": "Customer 10",
+      "appliance": "AC",
+      "technician": "T01",
+      "slot": "16:00",
+      "status": "confirmed",
+      "source": "original"
+    },
+    {
+      "id": "V02",
+      "customer": "Customer 02",
+      "appliance": "Refrigerator",
+      "technician": "T02",
+      "slot": "09:00",
+      "status": "pending_retry",
+      "source": "original"
+    },
+    {
+      "id": "V06",
+      "customer": "Customer 06",
+      "appliance": "Washing machine",
+      "technician": "T02",
+      "slot": "10:00",
+      "status": "human_review",
+      "source": "original"
+    },
+    {
+      "id": "V05",
+      "customer": "Customer 05",
+      "appliance": "AC",
+      "technician": "T02",
+      "slot": "14:00",
+      "status": "human_review",
+      "source": "original"
+    },
+    {
+      "id": "W01",
+      "customer": "Waiting customer 01",
+      "appliance": "Refrigerator",
+      "technician": "T03",
+      "slot": "09:00",
+      "status": "waitlist_pending_confirmation",
+      "source": "waiting_list"
+    },
+    {
+      "id": "V07",
+      "customer": "Customer 07",
+      "appliance": "Refrigerator",
+      "technician": "T03",
+      "slot": "10:00",
+      "status": "human_review",
+      "source": "original"
+    },
+    {
+      "id": "V09",
+      "customer": "Customer 09",
+      "appliance": "Water purifier",
+      "technician": "T03",
+      "slot": "14:00",
+      "status": "confirmed",
+      "source": "original"
+    }
+  ],
+  "stores": {
+    "postgresql": "not configured",
+    "mongodb": "not configured"
+  },
+  "evaluation": [
+    {
+      "id": 1,
+      "name": "Wrong DTMF key",
+      "expected": "invalid_key",
+      "actual": "invalid_key",
+      "pass": true
+    },
+    {
+      "id": 2,
+      "name": "No answer",
+      "expected": "no_answer",
+      "actual": "no_answer",
+      "pass": true
+    },
+    {
+      "id": 3,
+      "name": "Customer will not be home",
+      "expected": "cancelled",
+      "actual": "cancelled",
+      "pass": true
+    },
+    {
+      "id": 4,
+      "name": "Unclear preferred time",
+      "expected": "needs_clarification",
+      "actual": "needs_clarification",
+      "pass": true
+    },
+    {
+      "id": 5,
+      "name": "Requested slot already full",
+      "expected": "slot_conflict",
+      "actual": "slot_conflict",
+      "pass": true
+    },
+    {
+      "id": 6,
+      "name": "Burning smell",
+      "expected": "urgent_handoff",
+      "actual": "urgent_handoff",
+      "pass": true
+    },
+    {
+      "id": 7,
+      "name": "Unknown repair price",
+      "expected": "unknown_faq",
+      "actual": "unknown_faq",
+      "pass": true
+    },
+    {
+      "id": 8,
+      "name": "Withdraw contact consent",
+      "expected": "opt_out",
+      "actual": "opt_out",
+      "pass": true
+    }
+  ],
+  "results": [
+    {
+      "visit": "V01",
+      "initial_key": "7",
+      "status": "invalid_key",
+      "reason": "Invalid key recorded; retry requested before any schedule change.",
+      "handoff": true,
+      "waitlist": null
+    },
+    {
+      "visit": "V02",
+      "initial_key": null,
+      "status": "no_answer",
+      "reason": "No answer; retain booking pending a consent-aware retry.",
+      "handoff": false,
+      "waitlist": null
+    },
+    {
+      "visit": "V03",
+      "initial_key": "1",
+      "status": "cancelled",
+      "reason": "Customer cancelled; released slot offered to eligible waiting customer.",
+      "handoff": false,
+      "waitlist": {
+        "id": "W01",
+        "customer": "Waiting customer 01",
+        "appliance": "Refrigerator",
+        "technician": "T03",
+        "slot": "09:00",
+        "status": "waitlist_pending_confirmation",
+        "source": "waiting_list"
+      }
+    },
+    {
+      "visit": "V04",
+      "initial_key": "1",
+      "status": "needs_clarification",
+      "reason": "Preferred time missing or ambiguous; retain current reservation.",
+      "handoff": true,
+      "waitlist": null
+    },
+    {
+      "visit": "V05",
+      "initial_key": "3",
+      "status": "slot_conflict",
+      "reason": "No technician available for the requested slot; original reservation retained.",
+      "handoff": true,
+      "waitlist": null
+    },
+    {
+      "visit": "V06",
+      "initial_key": "1",
+      "status": "urgent_handoff",
+      "reason": "Potential appliance hazard requires immediate human review.",
+      "handoff": true,
+      "waitlist": null
+    },
+    {
+      "visit": "V07",
+      "initial_key": "1",
+      "status": "unknown_faq",
+      "reason": "Requested repair information not present in verified FAQ.",
+      "handoff": true,
+      "waitlist": null
+    },
+    {
+      "visit": "V08",
+      "initial_key": "1",
+      "status": "opt_out",
+      "reason": "Customer withdrew contact consent; booking held for manual review.",
+      "handoff": true,
+      "waitlist": null
+    },
+    {
+      "visit": "V09",
+      "initial_key": "1",
+      "status": "confirmed",
+      "reason": "Confirmed structured details and reserved a conflict-free technician slot.",
+      "handoff": false,
+      "waitlist": null
+    },
+    {
+      "visit": "V10",
+      "initial_key": "1",
+      "status": "confirmed",
+      "reason": "Confirmed structured details and reserved a conflict-free technician slot.",
+      "handoff": false,
+      "waitlist": null
+    }
+  ],
+  "double_booking_count": 0
+}
