@@ -1,6 +1,7 @@
 """Create and verify two real LangSmith traces using the configured account.
 Only synthetic booking inputs are traced, never a real phone or personal details.
 """
+import argparse
 import os
 import time
 from langsmith import traceable,Client,get_current_run_tree
@@ -8,6 +9,10 @@ from .engine import simulate
 from .models import CallInput
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--no-urls",action="store_true",help="Print verification status only, for public CI logs.")
+    parser.add_argument("--require-gemini",action="store_true",help="Reject offline/model-error fallback on the success trace.")
+    args=parser.parse_args()
     if not os.getenv("LANGSMITH_API_KEY") or os.getenv("LANGSMITH_TRACING","").lower()!="true":
         raise SystemExit("Set LANGSMITH_API_KEY and LANGSMITH_TRACING=true before generating real traces.")
     client=Client()
@@ -19,7 +24,10 @@ def main():
         run=get_current_run_tree()
         if run: ids["successful"]=str(run.id)
         result=simulate([CallInput(visit_id="V01",key="1",utterance="Problem: not draining; landmark: library; 9 AM")])
-        assert result["results"][0]["status"]=="confirmed"
+        if result["results"][0]["status"]!="confirmed":
+            raise RuntimeError("Expected confirmed visit")
+        if args.require_gemini and result["results"][0]["model"]!="gemini":
+            raise RuntimeError("Live Gemini extraction was not verified")
         return result
 
     @traceable(name="NexGenVoice — simulated provider timeout",run_type="chain",tags=["mock-data","intentional-failure"],client=client,project_name=project)
@@ -49,12 +57,14 @@ def main():
                     raise RuntimeError("Expected an error on the intentionally failed trace")
                 if label=="successful" and trace.error:
                     raise RuntimeError("Successful trace has an error")
-                print(label.capitalize()+" trace URL:",client.get_run_url(run=trace,project_name=project))
+                if args.no_urls:
+                    print(label.capitalize()+" trace verified by LangSmith.")
+                else:
+                    print(label.capitalize()+" trace URL:",client.get_run_url(run=trace,project_name=project))
                 break
             except Exception:
                 if attempt==3:
-                    print(label.capitalize()+" trace run ID:",run_id)
-                    print("Could not verify the URL in the provider yet; open the project directly and verify the run.")
+                    raise SystemExit(label.capitalize()+" trace could not be verified by LangSmith.") from None
                 else:
                     time.sleep(2)
 if __name__=="__main__":

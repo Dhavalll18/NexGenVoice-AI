@@ -1,0 +1,50 @@
+name: Live Gemini and LangSmith verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Reproduce offline tests
+        run: python -m pytest -q
+      - name: Verify live Gemini and both LangSmith traces
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          AI_MODE: gemini
+          LANGSMITH_TRACING: 'true'
+          LANGSMITH_PROJECT: nexgenvoice-ai
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$GOOGLE_API_KEY" ] || [ -z "$LANGSMITH_API_KEY" ]; then
+            echo "Missing repository secrets. Configure keys before running live verification."
+            exit 1
+          fi
+          # Provider exception payloads and private trace links must not appear in a public CI log.
+          trap 'rm -f "$RUNNER_TEMP/nexgenvoice-live.log"' EXIT
+          if ! python -m app.live_verify > "$RUNNER_TEMP/nexgenvoice-live.log" 2>&1; then
+            echo "Live Gemini verification failed. Check model availability and key/quota privately."
+            exit 1
+          fi
+          echo "Live Gemini bilingual workflow: 2/2 verified."
+          if ! python -m app.trace_demo --require-gemini --no-urls > "$RUNNER_TEMP/nexgenvoice-live.log" 2>&1; then
+            echo "LangSmith trace verification failed. Check tracing credentials and project privately."
+            exit 1
+          fi
+          echo "Both the genuine successful and intentionally simulated failure traces were read back from LangSmith."

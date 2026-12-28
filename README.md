@@ -82,9 +82,28 @@ Use your own LangSmith project and API key, enable `LANGSMITH_TRACING=true`, and
 docker compose exec app python -m app.trace_demo
 ```
 or export those environment variables locally, then `python -m app.trace_demo`.
-The script executes a real confirmation and a deliberately simulated provider timeout, flushes the traces, and attempts to read back the actual trace URLs.
+The script executes a real confirmation and a deliberately simulated provider timeout, flushes the traces, and reads back the actual trace URLs (exiting nonzero if verification fails).
 The failure trace is intentionally labelled and is not a real outage. Open the project and copy
 both actual LangSmith links. No trace URLs are bundled because no credentials were supplied.
+
+### Manual live verification (GitHub Actions)
+
+For the live check, create dedicated, temporary API keys in Google AI Studio and LangSmith.
+Add them directly as repository Actions secrets `GOOGLE_API_KEY` and `LANGSMITH_API_KEY`.
+Never add keys to the repository, chat, PRs or logs. Set the optional repository variable
+`GEMINI_MODEL` to a model available in your account. Use a free-tier model if available.
+Run **Actions → Live Gemini and LangSmith verification → Run workflow** from the default branch.
+The workflow requires both real bilingual Gemini confirmations and both verified LangSmith
+trace records. It fails on model fallback; a failed run is not evidence of success.
+Public CI logs contain only verification status, never any private trace links or provider
+exception messages. Retrieve the trace URLs inside your own LangSmith project; share only
+the intended synthetic traces with the recruiter. Delete temporary repository secrets and
+revoke temporary keys after verification.
+
+For local verification, export the environment variables or load a private .env file into
+your shell securely, then run `python -m app.live_verify` and
+`python -m app.trace_demo --require-gemini`.
+
 
 ## Tests
 
