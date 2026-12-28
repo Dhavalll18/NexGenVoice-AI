@@ -77,7 +77,7 @@ Note: mock simulation state is computed in memory and then persisted. Cross-stor
 
 ## Generate real LangSmith traces
 
-Use your own LangSmith project and API key, enable `LANGSMITH_TRACING=true`, and run:
+Use your own LangSmith project and API key, enable `LANGSMITH_TRACING=true`, set `LANGSMITH_ENDPOINT` to the API host for your account's region (this assignment workspace uses AWS US: `https://aws.api.smith.langchain.com`), and run:
 ```bash
 docker compose exec app python -m app.trace_demo
 ```
@@ -91,7 +91,7 @@ both actual LangSmith links. No trace URLs are bundled because no credentials we
 For the live check, create dedicated, temporary API keys in Google AI Studio and LangSmith.
 Add them directly as repository Actions secrets `GOOGLE_API_KEY` and `LANGSMITH_API_KEY`.
 Never add keys to the repository, chat, PRs or logs. Set the optional repository variable
-`GEMINI_MODEL` to a model available in your account. Use a free-tier model if available.
+`GEMINI_MODEL` to a model available in your account. Use a free-tier model if available. Set the optional repository variable `LANGSMITH_ENDPOINT` to your own LangSmith regional API hostname if it differs from AWS US.
 Run **Actions → Live Gemini and LangSmith verification → Run workflow** from the default branch.
 The workflow requires both real bilingual Gemini confirmations and both verified LangSmith
 trace records. It fails on model fallback; a failed run is not evidence of success.
