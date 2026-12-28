@@ -1,6 +1,6 @@
 # Three-minute demo checklist and narration
 
-Record your own voice while operating the dashboard. No paid telephony is needed.
+The supplied 180-second captioned MP4 shows actual browser interaction, data readback and verified trace summaries. No voice has been fabricated for the candidate. You may record your own narration while following this script; no paid telephony is needed.
 
 | Time | On-screen action | Suggested explanation |
 |---|---|---|

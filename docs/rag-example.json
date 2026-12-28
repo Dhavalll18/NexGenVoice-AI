@@ -1,0 +1,55 @@
+{
+  "call": {
+    "visit_id": "V10",
+    "key": "1",
+    "utterance": "Problem: AC not cooling; landmark: library; 4 PM. What is the inspection charge?",
+    "language": "en",
+    "followup_key": null
+  },
+  "status": "confirmed",
+  "faq": {
+    "answer": "The mock inspection visit costs ₹199. Parts and repairs are quoted separately.",
+    "source": "FAQ-01",
+    "found": true
+  },
+  "details": {
+    "problem": "AC not cooling",
+    "landmark": "library",
+    "preferred_slot": "16:00",
+    "intent": "continue",
+    "urgent": false,
+    "question": "Problem: AC not cooling; landmark: library; 4 PM. What is the inspection charge?"
+  },
+  "transcript": [
+    {
+      "speaker": "agent",
+      "text": "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule."
+    },
+    {
+      "speaker": "customer",
+      "text": "1"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you. Let us confirm your details."
+    },
+    {
+      "speaker": "agent",
+      "text": "Please tell me the appliance issue, address landmark, and preferred time."
+    },
+    {
+      "speaker": "customer",
+      "text": "Problem: AC not cooling; landmark: library; 4 PM. What is the inspection charge?"
+    },
+    {
+      "speaker": "agent",
+      "text": "The mock inspection visit costs ₹199. Parts and repairs are quoted separately."
+    },
+    {
+      "speaker": "agent",
+      "text": "Your visit is booked for 16:00."
+    }
+  ],
+  "response": "Your visit is booked for 16:00.",
+  "reason": "Confirmed structured details and reserved a conflict-free technician slot."
+}

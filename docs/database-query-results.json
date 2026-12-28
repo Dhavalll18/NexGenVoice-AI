@@ -1,0 +1,188 @@
+{
+  "source": "actual local test database query readback for synthetic 10-call demo",
+  "postgresql": {
+    "sql": "-- Latest mock-run schedule, grouped by technician. Replace run_id filter if desired.\nSELECT t.name AS technician, s.service_date, s.slot, c.name AS customer, s.status\nFROM final_schedule s\nJOIN technicians t USING(run_id,technician_id)\nJOIN customers c USING(run_id,customer_id)\nWHERE s.run_id = (SELECT run_id FROM simulation_runs ORDER BY created_at DESC LIMIT 1)\nORDER BY t.name,s.slot;\n-- Unique constraint rejects any duplicate technician/date/slot in one isolated run.\n",
+    "columns": [
+      "technician",
+      "service_date",
+      "slot",
+      "customer",
+      "status"
+    ],
+    "rows": [
+      [
+        "Aarav Patel",
+        "2026-12-30",
+        "09:00:00",
+        "Customer 01",
+        "human_review"
+      ],
+      [
+        "Aarav Patel",
+        "2026-12-30",
+        "10:00:00",
+        "Customer 04",
+        "human_review"
+      ],
+      [
+        "Aarav Patel",
+        "2026-12-30",
+        "14:00:00",
+        "Customer 08",
+        "human_review"
+      ],
+      [
+        "Aarav Patel",
+        "2026-12-30",
+        "16:00:00",
+        "Customer 10",
+        "confirmed"
+      ],
+      [
+        "Kabir Desai",
+        "2026-12-30",
+        "09:00:00",
+        "Waiting customer 01",
+        "waitlist_pending_confirmation"
+      ],
+      [
+        "Kabir Desai",
+        "2026-12-30",
+        "10:00:00",
+        "Customer 07",
+        "human_review"
+      ],
+      [
+        "Kabir Desai",
+        "2026-12-30",
+        "14:00:00",
+        "Customer 09",
+        "confirmed"
+      ],
+      [
+        "Meera Shah",
+        "2026-12-30",
+        "09:00:00",
+        "Customer 02",
+        "pending_retry"
+      ],
+      [
+        "Meera Shah",
+        "2026-12-30",
+        "10:00:00",
+        "Customer 06",
+        "human_review"
+      ],
+      [
+        "Meera Shah",
+        "2026-12-30",
+        "14:00:00",
+        "Customer 05",
+        "human_review"
+      ]
+    ],
+    "uniqueness_constraints": [
+      "UNIQUE (run_id, service_date, technician_id, slot)"
+    ]
+  },
+  "mongodb": {
+    "document_query": {
+      "run_id": "<latest full demo run>",
+      "visit_id": "V06"
+    },
+    "document": {
+      "visit_id": "V06",
+      "transcript": [
+        {
+          "speaker": "agent",
+          "text": "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule."
+        },
+        {
+          "speaker": "customer",
+          "text": "1"
+        },
+        {
+          "speaker": "agent",
+          "text": "Thank you. Let us confirm your details."
+        },
+        {
+          "speaker": "agent",
+          "text": "Please tell me the appliance issue, address landmark, and preferred time."
+        },
+        {
+          "speaker": "customer",
+          "text": "There is a burning smell from the appliance"
+        },
+        {
+          "speaker": "agent",
+          "text": "I have flagged this as urgent for a human specialist. Do not use the appliance if unsafe."
+        }
+      ],
+      "extracted_json": {
+        "problem": "Reported possible appliance hazard",
+        "landmark": null,
+        "preferred_slot": null,
+        "intent": "continue",
+        "urgent": true,
+        "question": null
+      },
+      "decision_logs": [
+        {
+          "agent": "Calling agent",
+          "message": "Recorded initial input: '1'; effective: '1'"
+        },
+        {
+          "agent": "Detail agent",
+          "message": "Structured details extracted using offline-rule; FAQ not requested"
+        },
+        {
+          "agent": "Decision agent",
+          "message": "Potential appliance hazard requires immediate human review."
+        },
+        {
+          "agent": "Human handoff",
+          "message": "Escalation recorded with reason; no unsupported booking or pricing claim."
+        }
+      ],
+      "status": "urgent_handoff",
+      "handoff": true,
+      "reason": "Potential appliance hazard requires immediate human review."
+    },
+    "handoff_query": {
+      "run_id": "<latest full demo run>",
+      "handoff": true
+    },
+    "handoff_results": [
+      {
+        "visit_id": "V01",
+        "status": "invalid_key",
+        "reason": "Invalid key recorded; retry requested before any schedule change."
+      },
+      {
+        "visit_id": "V04",
+        "status": "needs_clarification",
+        "reason": "Preferred time missing or ambiguous; retain current reservation."
+      },
+      {
+        "visit_id": "V05",
+        "status": "slot_conflict",
+        "reason": "No technician available for the requested slot; original reservation retained."
+      },
+      {
+        "visit_id": "V06",
+        "status": "urgent_handoff",
+        "reason": "Potential appliance hazard requires immediate human review."
+      },
+      {
+        "visit_id": "V07",
+        "status": "unknown_faq",
+        "reason": "Requested repair information not present in verified FAQ."
+      },
+      {
+        "visit_id": "V08",
+        "status": "opt_out",
+        "reason": "Customer withdrew contact consent; booking held for manual review."
+      }
+    ]
+  }
+}

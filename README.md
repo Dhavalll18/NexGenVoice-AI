@@ -4,6 +4,14 @@
 
 An AI/ML internship assignment prototype by Zala Dhaval. Three LangGraph agents handle customer confirmation, bilingual structured extraction, grounded FAQ answers and conflict-free scheduling. The responsive dashboard exposes each decision, transcript, JSON extraction, human escalation and evaluation result.
 
+## Reviewer quick links
+
+- [Assignment submission index](docs/submission.md)
+- [Agent flow diagram](docs/architecture.md) · [One-page integration design PDF](docs/integration-design.pdf)
+- [8 scenario results](docs/test-results.json) · [10 JSONL examples](data/training_examples.jsonl)
+- [Actual SQL and MongoDB query readback](docs/database-query-results.json) · [Grounded FAQ example](docs/rag-example.json)
+- [Verified live Gemini and LangSmith run](docs/live-verification.json) · [Interview walkthrough](docs/interview-guide.md)
+
 ## Quick start (no API key required)
 
 Python 3.12 recommended. Use a virtual environment.
@@ -49,9 +57,9 @@ If using `--env-file`, install `python-dotenv` if needed. Unset database URLs fo
 | PostgreSQL | db/schema.sql + app/storage.py; unique slot constraint |
 | MongoDB | app/storage.py; transcript/extraction/logs docs |
 | 8 tests and JSONL | tests/test_workflow.py, data/training_examples.jsonl |
-| Integration design | docs/integration-design.md, docs/architecture.md |
+| Integration design | docs/integration-design.pdf, docs/integration-design.md, docs/architecture.md |
 | LangSmith traces | app/trace_demo.py; generate actual traces using your account |
-| Demo video | docs/demo-script.md; record the working app + real database and trace results |
+| Demo video | 3-minute captioned video with actual app interaction and verified database/trace evidence supplied separately; docs/demo-script.md |
 
 ## Database rationale and demo
 
@@ -72,7 +80,7 @@ docker compose exec mongodb mongosh nexgenvoice --eval 'db.agent_calls.find({han
 ```
 Reproduce the integration smoke test with `docker compose exec app python -m app.verify_stores` (dedicated test databases only).
 
-Store status appears in the interface; a failed write is never labelled saved.
+For actual output from the ten-call run, see [database-query-results.json](docs/database-query-results.json), including all ten SQL result rows, the uniqueness constraint, a MongoDB document, and six human-review records. Store status appears in the interface; a failed write is never labelled saved.
 Note: mock simulation state is computed in memory and then persisted. Cross-store writes are not atomic; the proposed production design uses a transactional outbox and idempotent consumers.
 
 ## Generate real LangSmith traces
@@ -120,5 +128,5 @@ an existing assignment. Waitlist offers are tentative, not falsely confirmed.
 - Browser speech quality depends on platform. Text works independently.
 - Offline parser covers representative structured Hindi/English and edge cases, not all possible natural-language utterances. Gemini credentials are needed for model-based extraction.
 - PostgreSQL 16.16 and MongoDB 7.0.28 were tested on temporary local test databases. See docs/integration-verification.json for the combined database smoke test (both stores saved in the same 10-call run), plus docs/postgres-verification.json and docs/mongo-verification.json; run python -m app.verify_stores with configured test DBs for your own evidence.
-- Real Gemini and LangSmith verification passed. The private traces can be shared selectively with the recruiter. LangSmith reported upcoming changes to legacy API endpoints; migrate before those endpoints retire. The final candidate-narrated demo recording remains to be completed.
+- Real Gemini and LangSmith verification passed. The private traces can be shared selectively with the recruiter. LangSmith reported upcoming changes to legacy API endpoints; migrate before those endpoints retire. A three-minute captioned technical walkthrough is supplied separately. Candidate should review it and be ready to explain each component in the required interview.
 - Before an interview, review the actual code, run it on your laptop and practice the explanation in docs/interview-guide.md.

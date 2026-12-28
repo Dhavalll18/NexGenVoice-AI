@@ -1,0 +1,38 @@
+# Assignment submission index
+
+**Candidate:** Zala Dhaval  
+**Project:** NexGenVoice AI — mock repair-visit confirmation and dispatch  
+**Scope:** AI/ML internship assignment; synthetic customer data only, no real calls. AI coding tools were used, as permitted in the assignment.
+
+## Deliverables and evidence
+
+| Required item | Where to review |
+|---|---|
+| Code and setup | [README](../README.md), [Docker Compose](../compose.yaml), [FastAPI](../app/main.py) |
+| LangGraph agent graph | [Flow diagram](architecture.md), [engine.py](../app/engine.py) |
+| LangChain model and RAG | [intelligence.py](../app/intelligence.py), [actual grounded FAQ example](rag-example.json) |
+| Database tables and actual SQL query | [schema.sql](../db/schema.sql), [demo.sql](../db/demo.sql), [query readback](database-query-results.json) |
+| Saved MongoDB document and human handoff query | [query readback](database-query-results.json) and [integration verification](integration-verification.json) |
+| 8 test cases | [expected vs actual](test-results.json), [automated tests](../tests/test_workflow.py) |
+| 10 JSONL samples | [training_examples.jsonl](../data/training_examples.jsonl) (samples only, no fine-tuning) |
+| One-page integration design | [PDF](integration-design.pdf), [editable Markdown](integration-design.md) |
+| Three-minute demo | Captioned MP4 supplied separately; [candidate narration / review guide](demo-script.md) |
+| Two real LangSmith traces | Verified in [live-verification.json](live-verification.json) and [successful CI job](https://github.com/Dhavalll18/NexGenVoice-AI/actions/runs/52395027988); selected trace links are provided separately when shared. |
+
+## Verified results
+
+- 19/19 automated tests passed; 8/8 required scenarios passed.
+- 10 calls, 3 technicians, 4 initial waiting requests, 2 ordinary confirmations, 6 human handoffs, 1 pending waitlist offer, 0 double bookings.
+- Actual PostgreSQL and MongoDB writes verified in one run. SQL returned 10 schedule rows; MongoDB returned the saved V06 document and six human-review cases. The duplicate-slot insert was rejected.
+- Real Gemini 3.5 Flash-Lite structured extraction: 2/2 English and Hindi confirmation cases; model fallback rejected for the live check.
+- One successful LangSmith confirmation and one intentional simulated-provider timeout were verified by provider readback.
+
+## Review workflow
+
+1. Start the app using the README and run the ten-visit demo. Show evaluation, schedule and human handoffs.
+2. Reproduce a full-slot conflict and a Hindi confirmation.
+3. Show the database schema, query/readback and grounded FAQ response.
+4. Review both actual traces; the failure was intentionally simulated.
+5. Explain the no-real-telephony scope, isolated test-run uniqueness, and production integration design, including transaction/outbox.
+
+Do not claim deployment, actual telephony, paid usage, or trained models. The mock app is run locally or using Docker Compose by design. The implementation uses deterministic booking rules rather than allowing an LLM to directly write booking state.
