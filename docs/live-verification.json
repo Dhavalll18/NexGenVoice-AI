@@ -1,0 +1,44 @@
+{
+  "verified_at_utc": "2026-12-28T22:03:44Z",
+  "verified_commit": "de3309b547a161af9ac18e45340965d7acc3f50e",
+  "github_actions_run": "https://github.com/Dhavalll18/NexGenVoice-AI/actions/runs/52395027988",
+  "github_actions_conclusion": "success",
+  "automated_tests": {
+    "passed": 19,
+    "total": 19
+  },
+  "live_model": {
+    "provider": "Google Gemini",
+    "model": "gemini-3.5-flash-lite",
+    "passed": 2,
+    "total": 2,
+    "languages": [
+      "English",
+      "Hindi"
+    ],
+    "fallback_accepted": false
+  },
+  "langsmith": {
+    "region": "AWS US",
+    "verified_by_provider_readback": true,
+    "dashboard_trace_count": 4,
+    "required_traces": [
+      {
+        "name": "NexGenVoice — successful confirmation",
+        "verified": true,
+        "contains_real_gemini_call": true,
+        "status": "success"
+      },
+      {
+        "name": "NexGenVoice — simulated provider timeout",
+        "verified": true,
+        "status": "error",
+        "intentional": true,
+        "real_telephony_call": false
+      }
+    ],
+    "shared_links": "not yet published"
+  },
+  "scope": "Synthetic customer data, private trace workspace, no paid billing or external telephony.",
+  "maintenance_note": "LangSmith dashboard flagged legacy API usage for future migration; current verification succeeded."
+}

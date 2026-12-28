@@ -84,7 +84,7 @@ docker compose exec app python -m app.trace_demo
 or export those environment variables locally, then `python -m app.trace_demo`.
 The script executes a real confirmation and a deliberately simulated provider timeout, flushes the traces, and reads back the actual trace URLs (exiting nonzero if verification fails).
 The failure trace is intentionally labelled and is not a real outage. Open the project and copy
-both actual LangSmith links. No trace URLs are bundled because no credentials were supplied.
+both actual LangSmith links. The required successful and deliberately failed traces were generated and verified in the candidate's private LangSmith workspace; share only the intended synthetic records.
 
 ### Manual live verification (GitHub Actions)
 
@@ -111,7 +111,7 @@ your shell securely, then run `python -m app.live_verify` and
 python -m pytest -q
 ```
 The eight mandatory scenarios and ten-customer simulation were tested locally in offline mode.
-19 automated tests passed. Test snapshot: docs/test-results.json. Browser interaction verified the 10-visit evaluation, slot conflict, schedule, handoffs and mobile overview. A mandatory slot conflict is handled without overwriting
+19 automated tests passed. The [successful live GitHub Actions run](https://github.com/Dhavalll18/NexGenVoice-AI/actions/runs/52395027988) also verified 2/2 bilingual Gemini extraction-and-confirmation cases and read back both required traces from LangSmith. See [live-verification.json](docs/live-verification.json) for the evidence. Test snapshot: docs/test-results.json. Browser interaction verified the 10-visit evaluation, slot conflict, schedule, handoffs and mobile overview. A mandatory slot conflict is handled without overwriting
 an existing assignment. Waitlist offers are tentative, not falsely confirmed.
 
 ## Known scope and limitations
@@ -120,5 +120,5 @@ an existing assignment. Waitlist offers are tentative, not falsely confirmed.
 - Browser speech quality depends on platform. Text works independently.
 - Offline parser covers representative structured Hindi/English and edge cases, not all possible natural-language utterances. Gemini credentials are needed for model-based extraction.
 - PostgreSQL 16.16 and MongoDB 7.0.28 were tested on temporary local test databases. See docs/integration-verification.json for the combined database smoke test (both stores saved in the same 10-call run), plus docs/postgres-verification.json and docs/mongo-verification.json; run python -m app.verify_stores with configured test DBs for your own evidence.
-- Genuine LangSmith traces and final voiced demo video need the candidate's account / recording. Do not submit invented links.
+- Real Gemini and LangSmith verification passed. The private traces can be shared selectively with the recruiter. LangSmith reported upcoming changes to legacy API endpoints; migrate before those endpoints retire. The final candidate-narrated demo recording remains to be completed.
 - Before an interview, review the actual code, run it on your laptop and practice the explanation in docs/interview-guide.md.
