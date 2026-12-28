@@ -82,7 +82,7 @@ Use your own LangSmith project and API key, enable `LANGSMITH_TRACING=true`, and
 docker compose exec app python -m app.trace_demo
 ```
 or export those environment variables locally, then `python -m app.trace_demo`.
-The script executes a real confirmation and a deliberately simulated provider timeout.
+The script executes a real confirmation and a deliberately simulated provider timeout, flushes the traces, and attempts to read back the actual trace URLs.
 The failure trace is intentionally labelled and is not a real outage. Open the project and copy
 both actual LangSmith links. No trace URLs are bundled because no credentials were supplied.
 
