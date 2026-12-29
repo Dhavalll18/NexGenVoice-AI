@@ -9,6 +9,7 @@
 | Required item | Where to review |
 |---|---|
 | Code and setup | [README](../README.md), [Docker Compose](../compose.yaml), [FastAPI](../app/main.py) |
+| Interactive voice simulation | [Controller](../web/voice.js), [menu parsing](../web/voice-core.js), [voice regression evidence](voice-verification.json) |
 | LangGraph agent graph | [Flow diagram](architecture.md), [engine.py](../app/engine.py) |
 | LangChain model and RAG | [intelligence.py](../app/intelligence.py), [actual grounded FAQ example](rag-example.json) |
 | Database tables and actual SQL query | [schema.sql](../db/schema.sql), [demo.sql](../db/demo.sql), [query readback](database-query-results.json) |
@@ -21,16 +22,16 @@
 
 ## Verified results
 
-- 19/19 automated tests passed; 8/8 required scenarios passed.
+- 28/28 Python tests passed; 8/8 required scenarios passed. 12/12 menu parsing and 7/7 controller-to-API voice checks passed (simulated DOM/speech events, physical microphone and speaker not tested).
 - 10 calls, 3 technicians, 4 initial waiting requests, 2 ordinary confirmations, 6 human handoffs, 1 pending waitlist offer, 0 double bookings.
 - Actual PostgreSQL and MongoDB writes verified in one run. SQL returned 10 schedule rows; MongoDB returned the saved V06 document and six human-review cases. The duplicate-slot insert was rejected.
-- Real Gemini 3.5 Flash-Lite structured extraction: 2/2 English and Hindi confirmation cases; model fallback rejected for the live check.
+- Earlier integration run: real Gemini 3.5 Flash-Lite structured extraction: 2/2 English and Hindi confirmation cases; model fallback rejected for the live check.
 - One successful LangSmith confirmation and one intentional simulated-provider timeout were verified by provider readback.
 
 ## Review workflow
 
 1. Start the app using the README and run the ten-visit demo. Show evaluation, schedule and human handoffs.
-2. Reproduce a full-slot conflict and a Hindi confirmation.
+2. Try Voice call mode in a supported browser (English/Hindi speech or text fallback), then reproduce a full-slot conflict and a Hindi confirmation.
 3. Show the database schema, query/readback and grounded FAQ response.
 4. Review both actual traces; the failure was intentionally simulated.
 5. Explain the no-real-telephony scope, isolated test-run uniqueness, and production integration design, including transaction/outbox.

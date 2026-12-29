@@ -1,6 +1,6 @@
 # Three-minute demo checklist and narration
 
-The supplied 180-second captioned MP4 shows actual browser interaction, data readback and verified trace summaries. No voice has been fabricated for the candidate. You may record your own narration while following this script; no paid telephony is needed.
+The updated 180-second captioned MP4 begins with the new voice-mode flow and actual controller-to-API regression results (25 seconds), then replays the earlier verified browser interaction, database readback and trace summaries at a modestly increased speed. The new opening is explanatory, not a physical microphone recording. The table below is a suggested fresh live recording, not an exact timestamp index of the edited MP4. No voice has been fabricated for the candidate. You may record your own narration while following this script; no paid telephony is needed.
 
 | Time | On-screen action | Suggested explanation |
 |---|---|---|
@@ -14,3 +14,5 @@ The supplied 180-second captioned MP4 shows actual browser interaction, data rea
 
 If databases or traces are not configured, say that openly and finish those checks before submitting.
 Do not claim live calls or actual provider integration.
+
+For a fresh live voice demo, open Voice call, choose V01 and English, click Start voice call, say “three,” and then “Problem AC not cooling landmark library four PM.” Review the returned rescheduled result and replay the reply. Try Hindi on V09: “एक” and “समस्या पानी लीक लैंडमार्क पार्क दो बजे”. If microphone access fails, switch to text simulation rather than representing simulated speech as real hardware evidence.

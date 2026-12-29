@@ -1,0 +1,14 @@
+{
+  "passed": 7,
+  "cases": [
+    "English two-turn speech -> actual reschedule",
+    "Hindi two-turn speech -> actual confirmation",
+    "Permission denied -> typed cancellation",
+    "Opt-out -> actual human review",
+    "No answer -> actual pending retry",
+    "Invalid key -> actual no-change decision",
+    "End session -> returns to ready"
+  ],
+  "mode": "offline-rule",
+  "boundary": "Node controller with simulated DOM and speech events; real FastAPI/LangGraph through local HTTP. Physical microphone, speaker and browser rendering not verified."
+}

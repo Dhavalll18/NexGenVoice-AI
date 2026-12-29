@@ -68,7 +68,7 @@ def calling(s:State):
     c=s["call"];ctx=s["context"];vid=c["visit_id"];key=c.get("key")
     hi=c.get("language")=="hi"
     prompt="कल की विज़िट: पुष्टि के लिए 1, रद्द करने के लिए 2, समय बदलने के लिए 3 दबाएँ।" if hi else "Press 1 to confirm tomorrow’s visit, 2 to cancel, 3 to reschedule."
-    transcript=[{"speaker":"agent","text":prompt},{"speaker":"customer","text":str(key) if key is not None else "[no answer]"}]
+    transcript=[{"speaker":"agent","text":prompt},{"speaker":"customer","text":c.get("choice_transcript") or (str(key) if key is not None else "[no answer]")}]
     effective=key
     if key not in ("1","2","3",None) and c.get("followup_key") in ("1","2","3"):
         effective=c["followup_key"]

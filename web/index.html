@@ -4,17 +4,49 @@
 <div class="shell">
 <aside class="sidebar">
   <a href="/" class="brand"><span class="brandmark"><svg viewBox="0 0 32 32" fill="none"><path d="M4 16h3l3-8 4 16 4-18 4 20 3-10h3" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>NexGenVoice<small>AI OPERATIONS</small></span></a>
-  <nav><button class="nav active" data-tab="overview"><span>◉</span> Overview</button><button class="nav" data-tab="simulator"><span>◈</span> Agent simulator</button><button class="nav" data-tab="schedule"><span>▦</span> Technician schedule</button><button class="nav" data-tab="handoffs"><span>↗</span> Human handoffs</button><button class="nav" data-tab="evaluation"><span>✓</span> Evaluation</button></nav>
+  <nav><button class="nav active" data-tab="overview"><span>◉</span> Overview</button><button class="nav" data-tab="voice"><span>◉</span> Voice call</button><button class="nav" data-tab="simulator"><span>◈</span> Agent simulator</button><button class="nav" data-tab="schedule"><span>▦</span> Technician schedule</button><button class="nav" data-tab="handoffs"><span>↗</span> Human handoffs</button><button class="nav" data-tab="evaluation"><span>✓</span> Evaluation</button></nav>
   <div class="sidebar-bottom"><div class="mode"><i></i><div><b>Sandbox workspace</b><small>Mock customers · no real calls</small></div></div><p>Built by Zala Dhaval</p></div>
 </aside>
 <main>
 <header><div class="breadcrumbs">Workspace <span>/</span> <b id="crumb">Overview</b></div><div class="header-right"><span id="health" class="chip">Connecting…</span><button id="reset" class="subtle">Reset demo</button><div class="avatar">ZD</div></div></header>
 <section id="overview" class="page active">
-<div class="intro"><div><p class="eyebrow"><span></span> FIELD SERVICE CONTROL CENTER</p><h1>Every visit, <em>accounted for.</em></h1><p>Voice-driven customer confirmation and intelligent technician dispatch.</p></div><button id="hero-run" class="primary">Run 10-visit demo <span>↗</span></button></div>
+<div class="intro"><div><p class="eyebrow"><span></span> FIELD SERVICE CONTROL CENTER</p><h1>Every visit, <em>accounted for.</em></h1><p>Voice-driven customer confirmation and intelligent technician dispatch.</p></div><div class="hero-actions"><button class="secondary" data-go="voice">Try voice call →</button><button id="hero-run" class="primary">Run 10-visit demo <span>↗</span></button></div></div>
 <div class="stats"><article><span>Tomorrow's visits</span><strong id="stat-visits">10</strong><small>Original bookings</small></article><article><span>Technicians</span><strong>03</strong><small>4 slots per technician</small></article><article><span>Waiting list</span><strong id="stat-wait">04</strong><small>Eligible customer requests</small></article><article><span>Human handoffs</span><strong id="stat-handoff">00</strong><small>Require operator attention</small></article></div>
 <div class="cols"><article class="panel workflow"><div class="panel-head"><div><h2>Agent orchestration</h2><p>LangGraph · conditional routing</p></div><span class="chip">3 agents</span></div><div class="flow"><div class="node"><span class="node-icon">01</span><div><b>Calling agent</b><small>Capture DTMF and contact status</small></div><i></i></div><div class="line"></div><div class="node"><span class="node-icon lavender">02</span><div><b>Detail agent</b><small>Bilingual extraction · grounded FAQ</small></div><i></i></div><div class="line"></div><div class="node"><span class="node-icon cyan">03</span><div><b>Decision agent</b><small>Slot allocation · waiting list · escalation</small></div><i></i></div><div class="split"><div>✓ Schedule</div><div>↗ Human review</div></div></div></article>
 <article class="panel"><div class="panel-head"><div><h2>Operations snapshot</h2><p>Result of your latest simulation</p></div></div><div id="snapshot" class="empty"><span>◉</span><b>No simulation yet</b><p>Run the demo or select a customer in the simulator.</p></div><div id="stores"></div></article></div>
 <article class="panel"><div class="panel-head"><div><h2>Required scenario suite</h2><p>Eight failure and edge-case checks from the assignment</p></div><button class="secondary" data-go="evaluation">See evaluation →</button></div><div class="casegrid" id="mini-cases"></div></article>
+</section>
+<section id="voice" class="page">
+<div class="intro compact"><div><p class="eyebrow"><span></span> VOICE AGENT WORKBENCH</p><h1>Make every conversation count.</h1><p>Talk to the AI over your browser microphone. This is a local mock visit, not a phone call.</p></div><span class="chip">Hindi · English</span></div>
+<div class="voice-layout">
+ <article class="panel voice-control">
+  <div class="panel-head"><div><h2>Call console</h2><p>Interactive confirmation simulation</p></div><span id="voice-state" class="chip" aria-live="polite">Ready</span></div>
+  <div id="voice-orb" class="voice-orb" data-state="idle" aria-hidden="true"><div class="voice-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <p id="voice-state-detail" class="voice-detail" role="status" aria-live="polite">Choose a mock visit and start a conversation.</p>
+  <label for="voice-visit">Mock visit</label><select id="voice-visit" disabled><option>Loading visits…</option></select>
+  <label for="voice-language">Conversation language</label><select id="voice-language"><option value="en">English (India)</option><option value="hi">हिन्दी (India)</option></select>
+  <div class="voice-start"><button id="voice-start" class="primary" disabled>Start voice call</button><button id="voice-text-start" class="secondary" disabled>Start text simulation</button><button id="voice-stop" class="secondary" hidden>End session</button></div>
+  <div class="voice-privacy"><span class="voice-privacy-dot"></span><p>Voice mode uses your browser's speech recognition and speech synthesis. Only use mock details; browser speech services may process the audio. NexGenVoice does not store audio recordings.</p></div>
+  <div id="voice-capability" class="fine">Checking speech support…</div>
+ </article>
+ <article class="panel voice-transcript">
+  <div class="panel-head"><div><h2>Conversation</h2><p>Recognized speech and genuine agent replies</p></div><button id="voice-replay" class="secondary" disabled>Play last reply</button></div>
+  <div class="voice-steps"><span id="voice-step-menu">01 &nbsp; Menu</span><span id="voice-step-details">02 &nbsp; Details</span><span id="voice-step-result">03 &nbsp; Decision</span></div>
+  <div id="voice-log" class="voice-log" aria-live="polite"><div class="empty"><span>◉</span><b>Ready to start a call</b><p>Confirm, cancel or request a different slot by speaking or typing.</p></div></div>
+  <div id="voice-input-area" hidden>
+   <div id="voice-keypad" class="voice-keypad" hidden><button class="secondary" data-voice-key="1"><b>1</b><span>Confirm</span></button><button class="secondary" data-voice-key="2"><b>2</b><span>Cancel</span></button><button class="secondary" data-voice-key="3"><b>3</b><span>Reschedule</span></button><button class="secondary" data-voice-key="7"><b>7</b><span>Invalid</span></button><button class="secondary" id="voice-no-answer"><b>—</b><span>No answer</span></button></div>
+   <label for="voice-message">Speak or type your response</label>
+   <textarea id="voice-message" rows="3" maxlength="2000" placeholder="Confirm, cancel or reschedule"></textarea>
+   <div class="voice-input-actions"><button id="voice-listen" class="secondary">◉ Listen</button><button id="voice-send" class="primary">Submit response →</button></div>
+   <p id="voice-interim" class="fine" aria-live="polite"></p>
+  </div>
+  <div id="voice-result" hidden></div>
+ </article>
+</div>
+<div id="voice-inspection" class="cols" hidden>
+ <article class="panel"><div class="panel-head"><div><h2>Structured extraction</h2><p>Result returned by the FastAPI graph</p></div><span id="voice-extract-mode" class="chip">—</span></div><pre id="voice-json">{}</pre></article>
+ <article class="panel"><div class="panel-head"><div><h2>Agent decision audit</h2><p>Actual routing and persistence outcome</p></div></div><div id="voice-audit"></div></article>
+</div>
 </section>
 <section id="simulator" class="page">
 <div class="intro compact"><div><p class="eyebrow"><span></span> INTERACTIVE WORKBENCH</p><h1>Agent simulator</h1><p>Test a single conversation using a mock visit. No phone numbers are contacted.</p></div></div>
@@ -33,4 +65,4 @@
 <div id="toast" role="status" aria-live="polite"></div>
 </main>
 </div>
-<script src="/app.js"></script></body></html>
+<script src="/voice-core.js"></script><script src="/app.js"></script><script src="/voice.js"></script></body></html>

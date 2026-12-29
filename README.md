@@ -24,6 +24,34 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 Open http://127.0.0.1:8000. Click **Run 10-visit demo** or choose an individual scenario.
+### Interactive voice call mode
+Click **Voice call**, choose a mock visit and English or Hindi, and select **Start voice call**.
+The browser reads the menu aloud (speech synthesis), listens for a spoken menu choice,
+then asks for the appliance problem, landmark and requested slot. For example, say
+“three” followed by “Problem AC not cooling landmark library four PM”. The response
+is submitted to the same FastAPI/LangGraph workflow; the final decision is spoken aloud,
+with live transcript, extraction JSON and agent audit. Click **Listen** to retry if needed,
+or **Start text simulation** and use the keypad and typing fallback.
+
+Browser speech availability depends on the browser, installed voices, network and permission.
+Use HTTPS or localhost for microphone access. Browser recognition may use its provider's online
+speech service; use only the synthetic fixtures. Audio is not recorded or uploaded to our
+FastAPI service. Each conversation is one independent mock run, not a live phone call or
+production booking. Physical microphone/audio playback and the new visual layout were not
+verified in the current test environment.
+
+**Voice regression evidence:** [controller results](docs/voice-verification.json) (7/7; simulated
+DOM and Web Speech boundary, real API and LangGraph), [spoken menu tests](docs/voice-core-test-report.txt)
+(12/12), and [Python tests](docs/pytest-report.txt) (28/28). Optional full Chromium smoke:
+```bash
+# With the app running on port 8099:
+node tests/voice_controller.test.cjs
+node --test tests/voice_core.test.cjs
+# Optional, after installing Playwright and Chromium:
+python tests/voice_browser_smoke.py
+```
+The Chromium smoke script is supplied for reviewers; this environment lacked a working browser binary.
+
 The **Evaluation** view runs precisely the 8 required cases. API docs: http://127.0.0.1:8000/docs.
 
 Offline mode uses transparent rules for predictable example behavior, not an LLM.
@@ -37,7 +65,7 @@ Copy `.env.example` to `.env` (never commit secrets). Set `AI_MODE=gemini`, `GOO
 ```bash
 docker compose up --build
 ```
-The Compose app uses PostgreSQL and MongoDB services. Start with `AI_MODE=offline` to reproduce the tests, then try Gemini extraction using your credentials. Error fallback is reported in the extraction mode. Browser speech input requires microphone permission and browser speech support; no real phone call is placed.
+The Compose app uses PostgreSQL and MongoDB services. Start with `AI_MODE=offline` to reproduce the tests, then try Gemini extraction using your credentials. Error fallback is reported in the extraction mode. Browser voice mode requires microphone permission and browser speech support; no real phone call is placed.
 
 For a local app with external DBs, inject the env file:
 ```bash

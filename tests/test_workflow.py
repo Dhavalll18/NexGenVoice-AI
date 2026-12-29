@@ -85,3 +85,32 @@ def test_complete_day():
         assert all(t["pass"] for t in r["evaluation"])
         assert [v["status"] for v in r["results"][-2:]]==["confirmed","confirmed"]
         assert len({(x["technician"],x["slot"]) for x in r["schedule"]})==len(r["schedule"])
+
+@pytest.mark.parametrize("text,problem,landmark,slot",[
+    ("Problem AC not cooling landmark library four PM","AC not cooling","library","16:00"),
+    ("समस्या पानी लीक लैंडमार्क पार्क दो बजे","पानी लीक","पार्क","14:00"),
+    ("Problem not draining landmark library 9:00 AM","not draining","library","09:00"),
+    ("समस्या पानी लीक लैंडमार्क पार्क २ बजे","पानी लीक","पार्क","14:00"),
+])
+def test_spoken_details(text,problem,landmark,slot):
+    result=extract_offline(text)
+    assert (result.problem,result.landmark,result.preferred_slot)==(problem,landmark,slot)
+
+def test_voice_choice_transcript_and_decision():
+    r=simulate([CallInput(visit_id="V01",key="3",choice_transcript="three",utterance="Problem AC not cooling landmark library four PM")])
+    assert r["results"][0]["status"]=="rescheduled"
+    assert r["results"][0]["transcript"][1]["text"]=="three"
+
+def test_voice_ambiguous_slot_and_negation():
+    assert extract_offline("Problem leak landmark library 9 AM or 4 PM").preferred_slot is None
+    assert extract_offline("Don't cancel my appointment").intent!="cancel"
+
+@pytest.mark.parametrize("spoken,expected",[("Do not call me again","opt_out"),("There is a burning smell","urgent_handoff")])
+def test_direct_voice_safety(spoken,expected):
+    r=simulate([CallInput(key="voice",utterance=spoken,choice_transcript=spoken)])
+    assert r["results"][0]["status"]==expected
+
+def test_voice_files():
+    with TestClient(app) as c:
+        for path in ["/voice.js","/voice-core.js"]:
+            assert c.get(path).status_code==200

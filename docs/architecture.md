@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TD
-  A[Mock customer DTMF and Hindi/English text] --> B[Calling agent: capture every raw key and no-answer]
+  A[Browser speech / mock keypad / Hindi-English text] --> B[Calling agent: capture every raw key and no-answer]
   B --> C{Response needs details?}
   C -- Confirm, reschedule, or free text --> D[Detail agent: Pydantic structured output]
   D --> E[LangChain FAQ retriever]
@@ -31,3 +31,9 @@ must enforce uniqueness across live requests rather than per simulation.
 The RAG path uses a small LangChain lexical retriever over authored Document objects.
 Answers are copied from the matched FAQ with source ID. An unmatched total repair cost
 is escalated instead of guessed. Use embeddings and reranking for a much larger corpus.
+
+The browser voice controller reads the menu and follow-up prompt using speech synthesis,
+recognizes one spoken turn at a time, preserves the original spoken choice and sends only
+transcribed text to FastAPI. Speech output uses the graph’s actual result. Microphone
+permissions or speech-service failure fall back to explicit typed/keypad input. No phone
+number is dialed and no audio is recorded by the app.

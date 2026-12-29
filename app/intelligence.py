@@ -12,26 +12,45 @@ def contains(text, words):
     return any(w in text for w in words)
 
 def extract_offline(text: str) -> Details:
-    low=text.casefold()
+    low=text.casefold().translate(str.maketrans("०१२३४५६७८९","0123456789"))
     urgent=contains(low,["burning smell","smoke","sparks","fire","जलने","धुआ","चिंगारी","आग","jalne","dhua","chingaari"])
     opt=contains(low,["do not call","don't call","stop calling","never call","फोन मत","कॉल मत","दोबारा मत","call mat","phone mat"])
     unavailable=contains(low,["will not be home","won't be home","not at home","not be home","nobody home","घर पर नहीं","घर पे नहीं","ghar par nahi","ghar pe nahi"])
-    cancel=contains(low,["cancel","रद्द","कैंसल"])
+    cancel=contains(low,["cancel","रद्द","कैंसल"]) and not contains(low,["do not cancel","don't cancel","not cancel","रद्द मत","कैंसल मत"])
     reschedule=contains(low,["reschedule","another day","change slot","बदल","कल की जगह","dusra time"])
     ambiguous=contains(low,["maybe","sometime","around","not sure","शायद","कभी","pata nahi","kabhi","maybe"])
     intent="opt_out" if opt else "cancel" if cancel or unavailable else "reschedule" if reschedule else "unclear" if ambiguous else "continue"
-    slot=None
-    if not ambiguous:
-        for pattern,v in [(r"\b(?:09:00|9\s*(?:am|बजे))(?!\w)","09:00"),(r"\b(?:10:00|10\s*(?:am|बजे))(?!\w)","10:00"),(r"\b(?:14:00|2\s*(?:pm|बजे))(?!\w)","14:00"),(r"\b(?:16:00|4\s*(?:pm|बजे))(?!\w)","16:00")]:
-            if re.search(pattern,low): slot=v; break
+    patterns = [
+        (r"(?<![\w:])(?:0?9(?::00)?\s*am|09:00|9\s*बजे|nine\s*am|नौ(?:\s+बजे)?)(?!\w)", "09:00"),
+        (r"(?<![\w:])(?:10(?::00)?\s*am|10:00|10\s*बजे|ten\s*am|दस(?:\s+बजे)?)(?!\w)", "10:00"),
+        (r"(?<![\w:])(?:2(?::00)?\s*pm|14:00|2\s*बजे|two\s*pm|दो\s+बजे)(?!\w)", "14:00"),
+        (r"(?<![\w:])(?:4(?::00)?\s*pm|16:00|4\s*बजे|four\s*pm|चार\s+बजे)(?!\w)", "16:00"),
+    ]
+    matches=[(m.start(),v) for pattern,v in patterns for m in re.finditer(pattern,low)]
+    slots={v for _,v in matches}
+    if len(slots)>1:
+        ambiguous=True
+        if intent not in ("opt_out","cancel"): intent="unclear"
+    slot=next(iter(slots)) if len(slots)==1 and not ambiguous else None
+    # Natural speech often arrives without punctuation or labelled separators.
+    normalized=text.translate(str.maketrans("०१२३४५६७८९","0123456789"))
+    def clean(value):
+        value=re.split(r"[;,.\n]|\b(?:preferred time|preferred slot|come at|please come|at)\b|(?:समय)",value,1,flags=re.I)[0]
+        for pattern,_ in patterns:
+            match=re.search(pattern,value,re.I)
+            if match: value=value[:match.start()]
+        return value.strip(" :;,-") or None
     landmark=None
-    m=re.search(r"(?:landmark\s*[:=]|लैंडमार्क\s*[:=]|near\s+|पास\s*[:=]?|के पास\s*|ke paas\s+)([^;,.\n]+)",text,re.I)
-    if m: landmark=m.group(1).strip()
+    m=re.search(r"(?:\blandmark\s*[:=]?\s*|लैंडमार्क\s*[:=]?\s*|\bnear\s+|के पास\s*|ke paas\s+)([^;,.\n]+)",normalized,re.I)
+    if m: landmark=clean(m.group(1))
     problem=None
-    m=re.search(r"(?:problem\s*[:=]|issue\s*[:=]|समस्या\s*[:=]|दिक्कत\s*[:=])\s*([^;,.\n]+)",text,re.I)
-    if m: problem=m.group(1).strip()
+    m=re.search(r"(?:\bproblem\b|\bissue\b|समस्या|दिक्कत)\s*[:=]?\s*([^;,.\n]+)",normalized,re.I)
+    if m:
+        value=re.split(r"\blandmark\b|लैंडमार्क|\bnear\s+",m.group(1),1,flags=re.I)[0]
+        problem=clean(value)
     elif urgent: problem="Reported possible appliance hazard"
-    elif contains(low,["not cooling","not draining","not starting","no power","leak","ठंडा नहीं","चालू नहीं","पानी लीक","काम नहीं"]): problem=text.split(";")[0].strip()
+    elif contains(low,["not cooling","not draining","not starting","no power","leak","ठंडा नहीं","चालू नहीं","पानी लीक","काम नहीं"]):
+        problem=clean(re.split(r"\blandmark\b|लैंडमार्क|\bnear\s+",normalized,1,flags=re.I)[0])
     question=text if ("?" in text or contains(low,["how much","what is","kitna","कितना","कितने","क्या शुल्क"])) else None
     return Details(problem=problem,landmark=landmark,preferred_slot=slot,intent=intent,urgent=urgent,question=question)
 

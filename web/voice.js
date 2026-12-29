@@ -1,0 +1,147 @@
+(() => {
+  "use strict";
+  const v=id=>document.getElementById(id);
+  const core=window.NexGenVoiceCore;
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const canSpeak=!!window.speechSynthesis && !!window.SpeechSynthesisUtterance;
+  let session=null, recognition=null, utterance=null, timer=null, generation=0;
+  const labels={idle:"Ready",awaiting:"Your turn",speaking:"AI speaking",listening:"Listening",processing:"Agents working",done:"Completed",error:"Needs attention"};
+  const talkable=()=>session && ["menu","details"].includes(session.stage);
+  const tr=(en,hi)=>session?.language==="hi"?hi:en;
+  function status(state,detail) {
+    v("voice-state").textContent=labels[state];v("voice-orb").dataset.state=state;v("voice-state-detail").textContent=detail;
+    if(session)session.state=state;
+    controls();
+  }
+  function controls(){
+    const active=!!session&&!["done","ended"].includes(session.stage);
+    const awaiting=talkable();
+    const processing=session?.stage==="processing";
+    v("voice-start").disabled=!fixtures||active||!canSpeak&&!Recognition;
+    v("voice-text-start").disabled=!fixtures||active;
+    v("voice-visit").disabled=!fixtures||active;v("voice-language").disabled=active;
+    v("voice-stop").hidden=!active;v("voice-stop").disabled=processing;
+    v("voice-input-area").hidden=!awaiting;v("voice-keypad").hidden=session?.stage!=="menu";
+    v("voice-listen").disabled=!awaiting||!Recognition||session?.state==="speaking"||session?.state==="listening";
+    v("voice-send").disabled=!awaiting;v("voice-replay").disabled=!canSpeak||!session?.lastReply||processing||session?.state==="listening"||session?.state==="speaking";
+    ["menu","details","result"].forEach((step,i)=>{
+      const el=v("voice-step-"+step);
+      const n={menu:0,details:1,processing:2,done:2,ended:-1}[session?.stage]??-1;
+      el.classList.toggle("active",i===n); el.classList.toggle("complete",i<n);
+    });
+  }
+  function stopAudio(){
+    generation++;
+    if(timer){clearTimeout(timer);timer=null}
+    if(recognition){const r=recognition;recognition=null;try{r.abort()}catch{}}
+    if(utterance){utterance=null;try{window.speechSynthesis.cancel()}catch{}}
+    v("voice-interim").textContent="";
+  }
+  function append(speaker,text){
+    const el=document.createElement("div");el.className="bubble"+(speaker==="customer"?" customer":"");
+    const title=document.createElement("small");title.textContent=speaker==="customer"?"Customer":"NexGenVoice AI";
+    el.append(title,document.createTextNode(text));v("voice-log").append(el);v("voice-log").scrollTop=v("voice-log").scrollHeight;
+    if(speaker==="agent")session.lastReply=text;
+  }
+  function waitForInput(detail){
+    status(talkable()?"awaiting":"done",detail|| (talkable()?tr("Speak or type your response.","बोलकर या लिखकर जवाब दें।"):"Simulation completed. Start another to try a new mock visit."));
+  }
+  function speak(text,autoListen=false,force=false){
+    stopAudio();
+    if(!canSpeak||(!force&&session.mode!=="voice")){waitForInput();return}
+    const token=generation;
+    try{
+      const u=new SpeechSynthesisUtterance(text);utterance=u;u.lang=session.language==="hi"?"hi-IN":"en-IN";u.rate=.96;
+      const lang=u.lang.slice(0,2);const voices=speechSynthesis.getVoices();
+      const chosen=voices.find(x=>x.lang===u.lang)||voices.find(x=>x.lang.toLowerCase().startsWith(lang));
+      if(chosen)u.voice=chosen;
+      let finish=(ok)=>{
+        if(token!==generation||utterance!==u)return;
+        utterance=null;clearTimeout(timer);timer=null;
+        if(ok&&autoListen&&talkable()&&Recognition)listen();
+        else waitForInput(!ok?"Audio playback unavailable. You can still read and type.":undefined);
+      };
+      u.onend=()=>finish(true);u.onerror=()=>finish(false);
+      status("speaking",tr("AI is speaking. You can also read the transcript.","AI बोल रहा है। जवाब स्क्रीन पर भी पढ़ सकते हैं।"));
+      timer=setTimeout(()=>{if(token===generation){stopAudio();waitForInput("Audio timed out. Use text or try Listen.")}},25000);
+      speechSynthesis.speak(u);
+    }catch{stopAudio();waitForInput("Audio playback unavailable. Use the transcript.")}
+  }
+  function listen(){
+    if(!talkable()||!Recognition)return;
+    stopAudio();const token=generation;
+    try{
+      const r=new Recognition();recognition=r;r.lang=session.language==="hi"?"hi-IN":"en-IN";r.interimResults=true;r.continuous=false;
+      r.onstart=()=>{if(recognition===r&&token===generation)status("listening",tr("Listening now. Speak clearly.","अब सुन रहे हैं। साफ़ बोलें।"))};
+      r.onresult=e=>{
+        if(recognition!==r||token!==generation)return;
+        let final="",interim="";
+        for(let i=e.resultIndex;i<e.results.length;i++){const item=e.results[i];if(item.isFinal)final+=item[0].transcript;else interim+=item[0].transcript}
+        v("voice-interim").textContent=interim;
+        if(final.trim()){v("voice-message").value=final.trim();accept(final.trim())}
+      };
+      r.onerror=e=>{if(recognition===r&&token===generation){stopAudio();waitForInput("Microphone unavailable ("+e.error+"). Retry Listen or type your answer.")}};
+      r.onend=()=>{if(recognition===r&&token===generation){stopAudio();waitForInput("No speech captured. Retry Listen, use keypad or type.")}};
+      status("listening","Requesting microphone access…");
+      timer=setTimeout(()=>{if(token===generation){stopAudio();waitForInput("Listening timed out. Try again or type.")}},20000);
+      r.start();
+    }catch{stopAudio();waitForInput("Microphone could not start. Use typed input instead.")}
+  }
+  function start(mode){
+    if(!fixtures||session&& !["done","ended"].includes(session.stage))return;
+    stopAudio();
+    session={visit_id:v("voice-visit").value,language:v("voice-language").value,mode,stage:"menu",state:"awaiting",choice:null,lastReply:""};
+    v("voice-log").replaceChildren();v("voice-result").hidden=true;v("voice-inspection").hidden=true;v("voice-message").value="";
+    v("voice-message").placeholder=tr("Confirm, cancel or reschedule","एक, दो या तीन बोलें");
+    const prompt=core.prompts[session.language].menu;append("agent",prompt);speak(prompt,mode==="voice");
+  }
+  function accept(raw,noAnswer=false){
+    if(!talkable()||(!noAnswer&&!raw.trim()))return;
+    if(busy){waitForInput("Another agent run is in progress. Wait and submit again.");return}
+    stopAudio();v("voice-message").value="";
+    if(session.stage==="menu"){
+      const choice=core.parseMenu(noAnswer?"":raw);session.choice=choice;
+      append("customer",noAnswer?"[No answer]":raw);
+      if(["1","3"].includes(choice.key)){
+        session.stage="details";v("voice-message").placeholder=core.prompts[session.language].detailPlaceholder;
+        const prompt=core.prompts[session.language].details;append("agent",prompt);speak(prompt,session.mode==="voice");
+      }else submitGraph(choice.utterance);
+    }else{
+      append("customer",raw);submitGraph(raw);
+    }
+  }
+  async function submitGraph(message){
+    const s=session;s.stage="processing";stateLock(true);status("processing","Running LangGraph calling, detail and decision agents…");
+    try{
+      const result=await api("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({calls:[{visit_id:s.visit_id,language:s.language,key:s.choice.key,choice_transcript:s.choice.choice_transcript,utterance:message}]})});
+      latest=result;activeResult=result.results[0];render();
+      const a=activeResult;
+      s.stage="done";
+      const reply=[a.faq?.answer,a.response].filter(Boolean).join(" ");
+      append("agent",reply);
+      v("voice-result").innerHTML='<div class="result">'+badge(a.status,kind(a.status))+'<p>'+escapeHtml(a.reason)+'</p>'+(a.assigned?'<p>Assigned: '+escapeHtml(a.assigned.slot+" / "+a.assigned.technician)+'</p>':"")+(a.alternatives?.length?'<p>Alternatives: '+a.alternatives.map(x=>escapeHtml(x.slot+" / "+x.technician)).join(", ")+'</p>':"")+(a.waitlist?'<p>Waitlist offer: '+escapeHtml(a.waitlist.customer+" / "+a.waitlist.slot)+'</p>':"")+'<p class="fine">Simulation run: '+escapeHtml(result.run_id)+'</p></div>';
+      v("voice-result").hidden=false;v("voice-inspection").hidden=false;
+      v("voice-json").textContent=JSON.stringify(a.details??{},null,2);v("voice-extract-mode").textContent=a.model??"not-used";
+      v("voice-audit").innerHTML=a.events.map(e=>'<div class="auditrow"><b>'+escapeHtml(e.agent)+'</b><p>'+escapeHtml(e.message)+'</p></div>').join("")+(a.faq?'<div class="auditrow"><b>RAG: '+escapeHtml(a.faq.source??"No match")+'</b><p>'+escapeHtml(a.faq.answer)+'</p></div>':"")+Object.entries(result.stores??{}).map(([k,val])=>'<div class="store-row"><span>'+escapeHtml(k)+'</span>'+badge(val,val==="saved"?"good":"warn")+'</div>').join("");
+      if(v("voice").classList.contains("active"))speak(reply,false);else status("done","Simulation completed. Open the voice tab to review.");
+    }catch(e){s.stage="ended";status("error","Request failed: "+e.message+". Review the server before starting again.");}
+    finally{stateLock(false);controls()}
+  }
+  v("voice-start").onclick=()=>start("voice");v("voice-text-start").onclick=()=>start("text");
+  v("voice-stop").onclick=()=>{if(session?.stage==="processing")return;stopAudio();session.stage="ended";status("idle","Session ended. No further audio is captured.")};
+  v("voice-listen").onclick=listen;v("voice-send").onclick=()=>accept(v("voice-message").value);
+  v("voice-message").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();accept(v("voice-message").value)}});
+  v("voice-replay").onclick=()=>{if(session?.lastReply)speak(session.lastReply,false,true)};
+  v("voice-no-answer").onclick=()=>accept("",true);
+  document.querySelectorAll("[data-voice-key]").forEach(el=>el.onclick=()=>accept(el.dataset.voiceKey==="none"?"":el.dataset.voiceKey,el.dataset.voiceKey==="none"));
+  document.querySelectorAll("[data-tab],[data-go]").forEach(el=>el.addEventListener("click",()=>{
+    if((el.dataset.tab||el.dataset.go)!=="voice"&&session&&session.stage!=="processing"){stopAudio();if(talkable())waitForInput("Audio paused. Return to resume your session.")}
+  }));
+  window.addEventListener("pagehide",stopAudio);
+  function initialize(data){
+    v("voice-visit").innerHTML=data.visits.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.id+" · "+x.customer+" · "+x.appliance+" · "+x.slot)+'</option>').join("");
+    controls();
+  }
+  v("voice-capability").textContent="Browser speech: "+(canSpeak?"speaker available":"speaker unavailable")+" · "+(Recognition?"microphone recognition supported":"recognition unavailable")+". Availability depends on device and permissions.";
+  document.addEventListener("nexgen:ready",e=>initialize(e.detail));if(fixtures)initialize(fixtures);
+})();

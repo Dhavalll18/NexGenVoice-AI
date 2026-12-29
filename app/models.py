@@ -16,6 +16,7 @@ class CallInput(BaseModel):
     utterance: str = Field(default="", max_length=2000)
     language: Literal["en","hi"] = "en"
     followup_key: str | None = None
+    choice_transcript: str | None = Field(default=None, max_length=2000)
 
 class SimulationRequest(BaseModel):
     calls: list[CallInput] = Field(min_length=1,max_length=10)
