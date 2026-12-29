@@ -1,0 +1,50 @@
+{
+  "verified_at": "2026-12-29",
+  "live_url": "https://nexgenvoice-ai-demo.onrender.com",
+  "host": "Render free Python web service",
+  "deployed_code_commit": "a9551667442c0210eb7e12ffbf043be27ac912db",
+  "scope": "Actual FastAPI + LangGraph, offline deterministic extraction, synthetic data. Public demo intentionally has no external keys or configured databases. Prior Gemini/LangSmith/database verification is documented separately.",
+  "verification_method": "Rendered application in Chrome; actual UI requests to live backend. Menu and detail test responses entered using keypad and typed input, not physical microphone. Candidate separately reported a successful quick test on the mobile-only preview.",
+  "live_batch": {
+    "run_id": "e33d7c0c-3ee5-44c6-a43e-54d6521f0241",
+    "service_date": "2026-12-30",
+    "required_cases_passed": 8,
+    "required_cases_total": 8,
+    "conversations": 10,
+    "waitlist_offers": 1,
+    "human_handoffs": 6,
+    "double_bookings": 0,
+    "processing_ms": 101.84,
+    "processing_ms_note": "One observed backend processing measurement, not end-to-end speech latency or benchmark."
+  },
+  "english": {
+    "run_id": "9980f991-40f5-4642-b212-717a7b732591",
+    "status": "rescheduled",
+    "slot": "16:00",
+    "technician": "T02",
+    "problem": "AC not cooling",
+    "landmark": "library",
+    "waitlist_offer": "Waiting customer 01 at 09:00",
+    "actual_audit": [
+      "Calling agent",
+      "Detail agent",
+      "Decision agent"
+    ],
+    "extract_mode": "offline-rule"
+  },
+  "hindi": {
+    "run_id": "10490d41-1395-424c-b042-877ca529e4e3",
+    "status": "confirmed",
+    "slot": "14:00",
+    "technician": "T03",
+    "problem": "पानी लीक",
+    "landmark": "पार्क",
+    "reply": "आपकी विज़िट 14:00 पर बुक है।"
+  },
+  "limitations": [
+    "No real phone calling",
+    "Physical microphone and speaker on this hosted version not independently verified",
+    "Public demo has no API credentials or data persistence",
+    "Free host can cold-start"
+  ]
+}

@@ -6,6 +6,8 @@ An AI/ML internship assignment prototype by Zala Dhaval. Three LangGraph agents 
 
 ## Reviewer quick links
 
+- **[Live application — FastAPI + LangGraph](https://nexgenvoice-ai-demo.onrender.com)** · [API docs](https://nexgenvoice-ai-demo.onrender.com/docs) · [Hosted smoke-test evidence](docs/hosted-verification.json)
+
 - [Assignment submission index](docs/submission.md)
 - [Agent flow diagram](docs/architecture.md) · [One-page integration design PDF](docs/integration-design.pdf)
 - [8 scenario results](docs/test-results.json) · [10 JSONL examples](data/training_examples.jsonl)
@@ -37,8 +39,7 @@ Browser speech availability depends on the browser, installed voices, network an
 Use HTTPS or localhost for microphone access. Browser recognition may use its provider's online
 speech service; use only the synthetic fixtures. Audio is not recorded or uploaded to our
 FastAPI service. Each conversation is one independent mock run, not a live phone call or
-production booking. Physical microphone/audio playback and the new visual layout were not
-verified in the current test environment.
+production booking. The candidate reported completing a quick test on the separate mobile preview. The hosted application was independently tested through the browser with typed English and Hindi input; physical microphone/audio playback on this hosted version is still not independently verified.
 
 **Voice regression evidence:** [controller results](docs/voice-verification.json) (7/7; simulated
 DOM and Web Speech boundary, real API and LangGraph), [spoken menu tests](docs/voice-core-test-report.txt)
@@ -59,14 +60,14 @@ LangGraph and LangChain FAQ retrieval still run. The UI uses native HTML, CSS an
 served by FastAPI to keep the two-day assignment reproducible and eliminate a separate Node build.
 
 ## Hosted reviewer demo
-The repository includes [Render deployment configuration](render.yaml) for a free
+The [live reviewer application](https://nexgenvoice-ai-demo.onrender.com) is deployed on Render and was verified on 29 December 2026. The repository includes [Render deployment configuration](render.yaml) for a free
 FastAPI service. The hosted configuration sets `PUBLIC_DEMO=1` and disables external
 Gemini, LangSmith and database credentials on startup. Only synthetic data is supported.
 Public demo uses deterministic extraction with the genuine LangGraph graph; prior live
 Gemini, database and LangSmith evidence remains separately documented. Free hosting can
 cold-start after idle time.
 
-The dashboard now reports measured backend processing time and double-booking count.
+The dashboard reports measured backend processing time and double-booking count. In the observed hosted smoke run, all 8/8 required scenarios passed, 10 conversations ran, 0 double bookings occurred, and backend processing took 101.84 ms. This is one measured run, not a latency SLA.
 Export the latest full run or an individual voice conversation as JSON using the dashboard.
 Speech recognition event sources in exported reports are browser-reported; they do not
 constitute independent verification of a physical microphone recording.

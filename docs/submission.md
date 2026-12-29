@@ -4,6 +4,8 @@
 **Project:** NexGenVoice AI — mock repair-visit confirmation and dispatch  
 **Scope:** AI/ML internship assignment; synthetic customer data only, no real calls. AI coding tools were used, as permitted in the assignment.
 
+**[Live reviewer application](https://nexgenvoice-ai-demo.onrender.com)** — deployed with real FastAPI and LangGraph in public mock mode. [API docs](https://nexgenvoice-ai-demo.onrender.com/docs) · [Hosted smoke test](hosted-verification.json). Cold starts on the free hosting plan may take about a minute.
+
 ## Deliverables and evidence
 
 | Required item | Where to review |
@@ -30,10 +32,10 @@
 
 ## Review workflow
 
-1. Start the app using the README and run the ten-visit demo. Show evaluation, schedule and human handoffs.
+1. Open the live application (or start locally using the README) and run the ten-visit demo. Show evaluation, schedule and human handoffs.
 2. Try Voice call mode in a supported browser (English/Hindi speech or text fallback), then reproduce a full-slot conflict and a Hindi confirmation.
 3. Show the database schema, query/readback and grounded FAQ response.
 4. Review both actual traces; the failure was intentionally simulated.
 5. Explain the no-real-telephony scope, isolated test-run uniqueness, and production integration design, including transaction/outbox.
 
-Do not claim actual telephony, paid usage, or trained models. The mock app runs locally or using Docker Compose; the optional Render deployment configuration hosts a public synthetic-data-only demonstration. Deployment itself must be independently verified before claiming it. The UI exports actual graph results and measured processing time. The implementation uses deterministic booking rules rather than allowing an LLM to directly write booking state.
+Do not claim actual telephony, paid usage, or trained models. The mock app runs locally or using Docker Compose; the optional Render deployment configuration hosts a public synthetic-data-only demonstration. The Render deployment was verified separately on 29 December 2026 in the hosted browser smoke test. The UI exports actual graph results and measured processing time. The implementation uses deterministic booking rules rather than allowing an LLM to directly write booking state.
