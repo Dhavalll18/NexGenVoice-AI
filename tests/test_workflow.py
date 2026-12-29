@@ -125,4 +125,22 @@ def test_demo_metrics_and_evidence():
         assert m["handoffs"]==sum(x["handoff"] for x in r["results"])
         assert m["waitlist_offers"]==sum(bool(x["waitlist"]) for x in r["results"])
         assert m["processing_ms"]>=0
-        assert c.get("/api/health").json()["version"]=="1.1.0"
+        assert c.get("/api/health").json()["version"]=="1.1.1"
+
+def test_mobile_asr_regression_exact_transcript():
+    text="AC note cooling Landmark library 4:00 PM"
+    r=simulate([CallInput(visit_id="V01",key="3",utterance=text)])
+    a=r["results"][0]
+    assert a["status"]=="rescheduled" and a["assigned"]["slot"]=="16:00"
+    assert a["details"]["problem"]=="AC not cooling" and a["details"]["landmark"]=="library"
+    assert any(t["text"]==text for t in a["transcript"])
+    assert any("ASR correction" in e["message"] for e in a["events"])
+    assert len({(x["technician"],x["slot"]) for x in r["schedule"]})==len(r["schedule"])
+
+def test_asr_does_not_invent_missing_issue_or_time():
+    from app.intelligence import normalize_speech
+    assert normalize_speech("Please note cooling time")[0]=="Please note cooling time"
+    r=simulate([CallInput(visit_id="V01",key="3",utterance="Landmark library 4 PM")])
+    assert r["results"][0]["status"]=="needs_clarification"
+    assert next(x for x in r["schedule"] if x["id"]=="V01")["slot"]=="09:00"
+    assert not r["results"][0]["waitlist"]

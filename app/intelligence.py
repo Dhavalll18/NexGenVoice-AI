@@ -11,7 +11,20 @@ FAQ = json.loads((ROOT/"data/faq.json").read_text(encoding="utf-8"))
 def contains(text, words):
     return any(w in text for w in words)
 
+def normalize_speech(text: str) -> tuple[str, list[str]]:
+    """Only narrowly scoped, auditable ASR homophones; never guess booking details."""
+    corrections = []
+    def correct(match):
+        original = match.group(0)
+        replacement = re.sub(r"\bnote\b", "not", original, flags=re.I)
+        corrections.append(f"{original} → {replacement}")
+        return replacement
+    normalized = re.sub(r"\b(?:AC|A\.C\.|air conditioner)\s+note\s+cooling\b",
+                        correct, text, flags=re.I)
+    return normalized, corrections
+
 def extract_offline(text: str) -> Details:
+    text, _ = normalize_speech(text)
     low=text.casefold().translate(str.maketrans("०१२३४५६७८९","0123456789"))
     urgent=contains(low,["burning smell","smoke","sparks","fire","जलने","धुआ","चिंगारी","आग","jalne","dhua","chingaari"])
     opt=contains(low,["do not call","don't call","stop calling","never call","फोन मत","कॉल मत","दोबारा मत","call mat","phone mat"])

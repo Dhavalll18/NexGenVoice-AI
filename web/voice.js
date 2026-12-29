@@ -90,7 +90,7 @@
   function start(mode){
     if(!fixtures||session&& !["done","ended"].includes(session.stage))return;
     stopAudio();
-    session={visit_id:v("voice-visit").value,language:v("voice-language").value,mode,stage:"menu",state:"awaiting",choice:null,lastReply:"",turns:[],speechInputs:0,startedAt:new Date().toISOString(),evidence:null};
+    session={visit_id:v("voice-visit").value,language:v("voice-language").value,mode,stage:"menu",state:"awaiting",choice:null,lastReply:"",turns:[],speechInputs:0,attempts:[],startedAt:new Date().toISOString(),evidence:null};
     v("voice-log").replaceChildren();v("voice-result").hidden=true;v("voice-inspection").hidden=true;v("voice-export-actions").hidden=true;v("voice-message").value="";
     v("voice-message").placeholder=tr("Confirm, cancel or reschedule","एक, दो या तीन बोलें");
     const prompt=core.prompts[session.language].menu;append("agent",prompt);speak(prompt,mode==="voice");
@@ -118,8 +118,12 @@
       const result=await api("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({calls:[{visit_id:s.visit_id,language:s.language,key:s.choice.key,choice_transcript:s.choice.choice_transcript,utterance:message}]})});
       latest=result;activeResult=result.results[0];render();
       const a=activeResult;
-      s.stage="done";
-      s.evidence={scope:"Synthetic browser conversation; speech event source is client-reported, not independent proof of physical audio",started_at:s.startedAt,completed_at:new Date().toISOString(),mode:s.mode,language:s.language,visit_id:s.visit_id,speech_recognition_turns:s.speechInputs,input_turns:s.turns,backend_result:result};
+      const retry=a.status==="needs_clarification" && ["1","3"].includes(s.choice.key)
+          && (!a.details?.problem || !a.details?.landmark || !a.details?.preferred_slot)
+          && s.attempts.length<2;
+      s.attempts.push(result);
+      s.stage=retry?"details":"done";
+      s.evidence={scope:"Synthetic browser conversation; speech event source is client-reported, not independent proof of physical audio",started_at:s.startedAt,completed_at:new Date().toISOString(),mode:s.mode,language:s.language,visit_id:s.visit_id,speech_recognition_turns:s.speechInputs,input_turns:s.turns,backend_attempts:s.attempts,backend_result:result};
       v("voice-export-actions").hidden=false;
       const reply=[a.faq?.answer,a.response].filter(Boolean).join(" ");
       append("agent",reply);
@@ -127,7 +131,15 @@
       v("voice-result").hidden=false;v("voice-inspection").hidden=false;
       v("voice-json").textContent=JSON.stringify(a.details??{},null,2);v("voice-extract-mode").textContent=a.model??"not-used";
       v("voice-audit").innerHTML=a.events.map(e=>'<div class="auditrow"><b>'+escapeHtml(e.agent)+'</b><p>'+escapeHtml(e.message)+'</p></div>').join("")+(a.faq?'<div class="auditrow"><b>RAG: '+escapeHtml(a.faq.source??"No match")+'</b><p>'+escapeHtml(a.faq.answer)+'</p></div>':"")+Object.entries(result.stores??{}).map(([k,val])=>'<div class="store-row"><span>'+escapeHtml(k)+'</span>'+badge(val,val==="saved"?"good":"warn")+'</div>').join("");
-      if(v("voice").classList.contains("active"))speak(reply,false);else status("done","Simulation completed. Open the voice tab to review.");
+      if(retry){
+        // Each attempt is a fresh synthetic graph run; no mutation from a failed attempt.
+        // Retain the raw text for easy editing, but never silently merge ambiguous details.
+        v("voice-message").value=message;
+        const prompt=tr("Please repeat the complete issue, landmark and time, or edit your last response. Your previous reservation is unchanged.","कृपया पूरी समस्या, लैंडमार्क और समय दोबारा बताएं, या पिछला जवाब सुधारें। पुरानी बुकिंग नहीं बदली है।");
+        append("agent",prompt);
+        if(v("voice").classList.contains("active"))speak(reply+" "+prompt,s.mode==="voice");
+        else waitForInput();
+      }else if(v("voice").classList.contains("active"))speak(reply,false);else status("done","Simulation completed. Open the voice tab to review.");
     }catch(e){s.stage="ended";status("error","Request failed: "+e.message+". Review the server before starting again.");}
     finally{stateLock(false);controls()}
   }

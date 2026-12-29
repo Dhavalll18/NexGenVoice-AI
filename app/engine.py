@@ -8,7 +8,7 @@ from uuid import uuid4
 from typing import TypedDict, Any
 from copy import deepcopy
 from .models import CallInput
-from .intelligence import extract_details, faq_retrieve, SLOTS
+from .intelligence import extract_details, faq_retrieve, normalize_speech, SLOTS
 from langgraph.graph import StateGraph, START, END
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -84,7 +84,11 @@ def details(s:State):
     tr += [{"speaker":"agent","text":"कृपया समस्या, लैंडमार्क और पसंदीदा समय बताएं।" if hi else "Please tell me the appliance issue, address landmark, and preferred time."}]
     if text: tr += [{"speaker":"customer","text":text}]
     if faq: tr += [{"speaker":"agent","text":faq["answer"]}]
-    return {"details":d.model_dump(),"model":mode,"faq":faq,"transcript":tr,"events":event(s,"Detail agent",f"Structured details extracted using {mode}; FAQ {'matched' if faq and faq['found'] else 'not matched' if faq else 'not requested'}")}
+    _, corrections = normalize_speech(text)
+    audit_message = f"Structured details extracted using {mode}; FAQ {'matched' if faq and faq['found'] else 'not matched' if faq else 'not requested'}"
+    if corrections and mode.startswith("offline"):
+        audit_message += "; ASR correction: " + "; ".join(corrections) + "; original transcript retained"
+    return {"details":d.model_dump(),"model":mode,"faq":faq,"transcript":tr,"events":event(s,"Detail agent",audit_message)}
 
 def decide(s:State):
     ctx=s["context"];c=s["call"];vid=c["visit_id"];key=s["effective_key"];d=s.get("details",{});row=ctx.row(vid)

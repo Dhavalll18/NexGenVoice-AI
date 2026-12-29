@@ -27,6 +27,15 @@ async function until(fn){for(let i=0;i<300;i++){if(fn())return;await delay(25)}t
  async function result(status){await until(()=>activeResult?.status===status && v("voice-state").textContent==="Completed"&&!sandbox.busy).catch(e=>{console.error(activeResult?.status,v("voice-state").textContent,v("voice-state-detail").textContent,sandbox.busy);throw e});assert.equal(activeResult.status,status)}
  setup("V01","en","voice");await say("three");await say("Problem AC not cooling landmark library four PM");await result("rescheduled");
  assert.equal(activeResult.assigned.slot,"16:00");assert.equal(activeResult.transcript[1].text,"three");assert(spoken.length>=3);cases.push("English two-turn speech -> actual reschedule");
+ setup("V01","en","voice");await say("three");await say("AC note cooling Landmark library 4:00 PM");await result("rescheduled");
+ assert.equal(activeResult.details.problem,"AC not cooling");assert.equal(activeResult.assigned.slot,"16:00");assert(activeResult.events.some(e=>e.message.includes("ASR correction")));cases.push("Exact reported Android ASR transcript -> actual reschedule; raw transcript retained");
+ setup("V01","en","text");v("voice-message").value="3";v("voice-send").onclick();v("voice-message").value="Landmark library 4 PM";v("voice-send").onclick();
+ await until(()=>activeResult?.status==="needs_clarification"&&v("voice-state").textContent==="Your turn"&&!sandbox.busy);
+ assert.equal(v("voice-message").value,"Landmark library 4 PM");assert(!v("voice-input-area").hidden);
+ v("voice-message").value="AC not cooling landmark library 4 PM";v("voice-send").onclick();await result("rescheduled");cases.push("Clarification retains editable input and accepts corrected full details");
+ setup("V01","en","text");v("voice-message").value="3";v("voice-send").onclick();
+ for(let i=0;i<3;i++){v("voice-message").value="Landmark library 4 PM";v("voice-send").onclick();await until(()=>activeResult?.status==="needs_clarification"&&!sandbox.busy&&(i===2?v("voice-state").textContent==="Completed":v("voice-state").textContent==="Your turn"))}
+ cases.push("Two clarification retries then final human review");
  setup("V09","hi","voice");await say("एक");await say("समस्या पानी लीक लैंडमार्क पार्क दो बजे");await result("confirmed");
  assert.equal(activeResult.assigned.slot,"14:00");assert.equal(spoken.at(-1).lang,"hi-IN");cases.push("Hindi two-turn speech -> actual confirmation");
  setup("V01","en","voice");await until(()=>v("voice-state").textContent==="Listening");rec.onerror({error:"not-allowed"});

@@ -1,7 +1,10 @@
 {
-  "passed": 7,
+  "passed": 10,
   "cases": [
     "English two-turn speech -> actual reschedule",
+    "Exact reported Android ASR transcript -> actual reschedule; raw transcript retained",
+    "Clarification retains editable input and accepts corrected full details",
+    "Two clarification retries then final human review",
     "Hindi two-turn speech -> actual confirmation",
     "Permission denied -> typed cancellation",
     "Opt-out -> actual human review",

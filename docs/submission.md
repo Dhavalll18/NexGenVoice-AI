@@ -24,7 +24,8 @@
 
 ## Verified results
 
-- 29/29 Python tests passed; 8/8 required scenarios passed. 12/12 menu parsing and 7/7 controller-to-API voice checks passed (simulated DOM/speech events, physical microphone and speaker not tested).
+- 31/31 Python tests passed; 8/8 required scenarios passed. 12/12 menu parsing and 10/10 controller-to-API voice checks passed (simulated DOM/speech events, physical microphone and speaker not independently tested).
+- Mobile ASR regression: the reported `AC note cooling Landmark library 4:00 PM` transcript now passes; a narrow correction is logged, the original transcript remains intact, and clarification allows up to two retries.
 - 10 calls, 3 technicians, 4 initial waiting requests, 2 ordinary confirmations, 6 human handoffs, 1 pending waitlist offer, 0 double bookings.
 - Actual PostgreSQL and MongoDB writes verified in one run. SQL returned 10 schedule rows; MongoDB returned the saved V06 document and six human-review cases. The duplicate-slot insert was rejected.
 - Earlier integration run: real Gemini 3.5 Flash-Lite structured extraction: 2/2 English and Hindi confirmation cases; model fallback rejected for the live check.
