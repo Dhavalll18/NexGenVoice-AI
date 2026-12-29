@@ -25,3 +25,5 @@
 @media(max-width:700px){.voice-layout{grid-template-columns:1fr}.hero-actions{justify-content:flex-start}.voice-control .voice-orb{width:100px;height:100px;margin:24px auto 16px}.voice-steps span{font-size:10px;padding:8px 3px}.voice-keypad{gap:4px}}
 @media(prefers-reduced-motion:reduce){.voice-bars i{animation:none!important}}
 .voice-steps span.complete{color:#a0cbbf;background:#72e3c609}.voice-control select{width:100%}.voice-start button{min-width:130px}
+
+.reviewer-guide{background:#72e3c608;border:1px solid #72e3c628;border-radius:14px;padding:15px 17px;margin:0 0 17px}.reviewer-guide>strong{font-size:15px;color:var(--accent)}.reviewer-guide>p{font-size:13px;line-height:1.55;color:#b7c5d9;margin:6px 0 11px}.reviewer-guide>div,.voice-export-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px}.reviewer-guide .api-link{text-decoration:none;display:inline-flex;align-items:center}.voice-export-actions{margin-top:12px}.voice-export-actions p{margin:0;flex-basis:100%}.reviewer-guide button:disabled{opacity:.45;cursor:not-allowed}

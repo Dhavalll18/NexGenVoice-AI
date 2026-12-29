@@ -114,3 +114,15 @@ def test_voice_files():
     with TestClient(app) as c:
         for path in ["/voice.js","/voice-core.js"]:
             assert c.get(path).status_code==200
+
+def test_demo_metrics_and_evidence():
+    with TestClient(app) as c:
+        response=c.post("/api/demo")
+        assert response.status_code == 200
+        r=response.json()
+        m=r["metrics"]
+        assert m["calls"]==10 and m["double_bookings"]==0
+        assert m["handoffs"]==sum(x["handoff"] for x in r["results"])
+        assert m["waitlist_offers"]==sum(bool(x["waitlist"]) for x in r["results"])
+        assert m["processing_ms"]>=0
+        assert c.get("/api/health").json()["version"]=="1.1.0"

@@ -42,7 +42,7 @@ verified in the current test environment.
 
 **Voice regression evidence:** [controller results](docs/voice-verification.json) (7/7; simulated
 DOM and Web Speech boundary, real API and LangGraph), [spoken menu tests](docs/voice-core-test-report.txt)
-(12/12), and [Python tests](docs/pytest-report.txt) (28/28). Optional full Chromium smoke:
+(12/12), and [Python tests](docs/pytest-report.txt) (29/29). Optional full Chromium smoke:
 ```bash
 # With the app running on port 8099:
 node tests/voice_controller.test.cjs
@@ -57,6 +57,19 @@ The **Evaluation** view runs precisely the 8 required cases. API docs: http://12
 Offline mode uses transparent rules for predictable example behavior, not an LLM.
 LangGraph and LangChain FAQ retrieval still run. The UI uses native HTML, CSS and JavaScript
 served by FastAPI to keep the two-day assignment reproducible and eliminate a separate Node build.
+
+## Hosted reviewer demo
+The repository includes [Render deployment configuration](render.yaml) for a free
+FastAPI service. The hosted configuration sets `PUBLIC_DEMO=1` and disables external
+Gemini, LangSmith and database credentials on startup. Only synthetic data is supported.
+Public demo uses deterministic extraction with the genuine LangGraph graph; prior live
+Gemini, database and LangSmith evidence remains separately documented. Free hosting can
+cold-start after idle time.
+
+The dashboard now reports measured backend processing time and double-booking count.
+Export the latest full run or an individual voice conversation as JSON using the dashboard.
+Speech recognition event sources in exported reports are browser-reported; they do not
+constitute independent verification of a physical microphone recording.
 
 ## Optional Gemini + actual storage
 

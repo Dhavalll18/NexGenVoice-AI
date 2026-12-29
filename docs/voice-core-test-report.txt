@@ -1,15 +1,15 @@
-✔ spoken menu: "one" (1.656984ms)
-✔ spoken menu: "एक" (0.522815ms)
-✔ spoken menu: "Press 7" (0.178905ms)
-✔ spoken menu: "तीन" (0.390819ms)
-✔ spoken menu: "३" (0.158334ms)
-✔ spoken menu: "reschedule" (0.303379ms)
-✔ spoken menu: "cancel my visit" (0.429977ms)
-✔ spoken menu: "don't cancel" (0.186396ms)
-✔ spoken menu: "Do not call me again" (0.36406ms)
-✔ spoken menu: "There is a burning smell" (0.210582ms)
-✔ spoken menu: "" (0.103183ms)
-✔ spoken menu: "maybe cancel" (0.140048ms)
+✔ spoken menu: "one" (1.389056ms)
+✔ spoken menu: "एक" (0.294075ms)
+✔ spoken menu: "Press 7" (0.182731ms)
+✔ spoken menu: "तीन" (0.162201ms)
+✔ spoken menu: "३" (0.152095ms)
+✔ spoken menu: "reschedule" (0.243481ms)
+✔ spoken menu: "cancel my visit" (0.200957ms)
+✔ spoken menu: "don't cancel" (0.610764ms)
+✔ spoken menu: "Do not call me again" (0.145355ms)
+✔ spoken menu: "There is a burning smell" (0.267376ms)
+✔ spoken menu: "" (0.107399ms)
+✔ spoken menu: "maybe cancel" (0.16249ms)
 ℹ tests 12
 ℹ suites 0
 ℹ pass 12
@@ -17,4 +17,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 122.127103
+ℹ duration_ms 125.869739

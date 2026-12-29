@@ -78,7 +78,7 @@
         let final="",interim="";
         for(let i=e.resultIndex;i<e.results.length;i++){const item=e.results[i];if(item.isFinal)final+=item[0].transcript;else interim+=item[0].transcript}
         v("voice-interim").textContent=interim;
-        if(final.trim()){v("voice-message").value=final.trim();accept(final.trim())}
+        if(final.trim()){v("voice-message").value=final.trim();accept(final.trim(),false,"speech_recognition")}
       };
       r.onerror=e=>{if(recognition===r&&token===generation){stopAudio();waitForInput("Microphone unavailable ("+e.error+"). Retry Listen or type your answer.")}};
       r.onend=()=>{if(recognition===r&&token===generation){stopAudio();waitForInput("No speech captured. Retry Listen, use keypad or type.")}};
@@ -90,14 +90,16 @@
   function start(mode){
     if(!fixtures||session&& !["done","ended"].includes(session.stage))return;
     stopAudio();
-    session={visit_id:v("voice-visit").value,language:v("voice-language").value,mode,stage:"menu",state:"awaiting",choice:null,lastReply:""};
-    v("voice-log").replaceChildren();v("voice-result").hidden=true;v("voice-inspection").hidden=true;v("voice-message").value="";
+    session={visit_id:v("voice-visit").value,language:v("voice-language").value,mode,stage:"menu",state:"awaiting",choice:null,lastReply:"",turns:[],speechInputs:0,startedAt:new Date().toISOString(),evidence:null};
+    v("voice-log").replaceChildren();v("voice-result").hidden=true;v("voice-inspection").hidden=true;v("voice-export-actions").hidden=true;v("voice-message").value="";
     v("voice-message").placeholder=tr("Confirm, cancel or reschedule","एक, दो या तीन बोलें");
     const prompt=core.prompts[session.language].menu;append("agent",prompt);speak(prompt,mode==="voice");
   }
-  function accept(raw,noAnswer=false){
+  function accept(raw,noAnswer=false,source="typed"){
     if(!talkable()||(!noAnswer&&!raw.trim()))return;
     if(busy){waitForInput("Another agent run is in progress. Wait and submit again.");return}
+    session.turns.push({stage:session.stage,source:noAnswer?"no_answer":source,text:raw});
+    if(source==="speech_recognition")session.speechInputs++;
     stopAudio();v("voice-message").value="";
     if(session.stage==="menu"){
       const choice=core.parseMenu(noAnswer?"":raw);session.choice=choice;
@@ -117,6 +119,8 @@
       latest=result;activeResult=result.results[0];render();
       const a=activeResult;
       s.stage="done";
+      s.evidence={scope:"Synthetic browser conversation; speech event source is client-reported, not independent proof of physical audio",started_at:s.startedAt,completed_at:new Date().toISOString(),mode:s.mode,language:s.language,visit_id:s.visit_id,speech_recognition_turns:s.speechInputs,input_turns:s.turns,backend_result:result};
+      v("voice-export-actions").hidden=false;
       const reply=[a.faq?.answer,a.response].filter(Boolean).join(" ");
       append("agent",reply);
       v("voice-result").innerHTML='<div class="result">'+badge(a.status,kind(a.status))+'<p>'+escapeHtml(a.reason)+'</p>'+(a.assigned?'<p>Assigned: '+escapeHtml(a.assigned.slot+" / "+a.assigned.technician)+'</p>':"")+(a.alternatives?.length?'<p>Alternatives: '+a.alternatives.map(x=>escapeHtml(x.slot+" / "+x.technician)).join(", ")+'</p>':"")+(a.waitlist?'<p>Waitlist offer: '+escapeHtml(a.waitlist.customer+" / "+a.waitlist.slot)+'</p>':"")+'<p class="fine">Simulation run: '+escapeHtml(result.run_id)+'</p></div>';
@@ -133,7 +137,8 @@
   v("voice-message").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();accept(v("voice-message").value)}});
   v("voice-replay").onclick=()=>{if(session?.lastReply)speak(session.lastReply,false,true)};
   v("voice-no-answer").onclick=()=>accept("",true);
-  document.querySelectorAll("[data-voice-key]").forEach(el=>el.onclick=()=>accept(el.dataset.voiceKey==="none"?"":el.dataset.voiceKey,el.dataset.voiceKey==="none"));
+  v("export-voice").onclick=()=>{if(session?.evidence&&typeof downloadEvidence==="function")downloadEvidence("nexgenvoice-voice-"+session.evidence.backend_result.run_id+".json",session.evidence)};
+  document.querySelectorAll("[data-voice-key]").forEach(el=>el.onclick=()=>accept(el.dataset.voiceKey==="none"?"":el.dataset.voiceKey,el.dataset.voiceKey==="none","keypad"));
   document.querySelectorAll("[data-tab],[data-go]").forEach(el=>el.addEventListener("click",()=>{
     if((el.dataset.tab||el.dataset.go)!=="voice"&&session&&session.stage!=="processing"){stopAudio();if(talkable())waitForInput("Audio paused. Return to resume your session.")}
   }));

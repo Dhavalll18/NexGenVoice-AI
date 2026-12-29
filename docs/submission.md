@@ -22,7 +22,7 @@
 
 ## Verified results
 
-- 28/28 Python tests passed; 8/8 required scenarios passed. 12/12 menu parsing and 7/7 controller-to-API voice checks passed (simulated DOM/speech events, physical microphone and speaker not tested).
+- 29/29 Python tests passed; 8/8 required scenarios passed. 12/12 menu parsing and 7/7 controller-to-API voice checks passed (simulated DOM/speech events, physical microphone and speaker not tested).
 - 10 calls, 3 technicians, 4 initial waiting requests, 2 ordinary confirmations, 6 human handoffs, 1 pending waitlist offer, 0 double bookings.
 - Actual PostgreSQL and MongoDB writes verified in one run. SQL returned 10 schedule rows; MongoDB returned the saved V06 document and six human-review cases. The duplicate-slot insert was rejected.
 - Earlier integration run: real Gemini 3.5 Flash-Lite structured extraction: 2/2 English and Hindi confirmation cases; model fallback rejected for the live check.
@@ -36,4 +36,4 @@
 4. Review both actual traces; the failure was intentionally simulated.
 5. Explain the no-real-telephony scope, isolated test-run uniqueness, and production integration design, including transaction/outbox.
 
-Do not claim deployment, actual telephony, paid usage, or trained models. The mock app is run locally or using Docker Compose by design. The implementation uses deterministic booking rules rather than allowing an LLM to directly write booking state.
+Do not claim actual telephony, paid usage, or trained models. The mock app runs locally or using Docker Compose; the optional Render deployment configuration hosts a public synthetic-data-only demonstration. Deployment itself must be independently verified before claiming it. The UI exports actual graph results and measured processing time. The implementation uses deterministic booking rules rather than allowing an LLM to directly write booking state.
