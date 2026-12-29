@@ -125,7 +125,7 @@ def test_demo_metrics_and_evidence():
         assert m["handoffs"]==sum(x["handoff"] for x in r["results"])
         assert m["waitlist_offers"]==sum(bool(x["waitlist"]) for x in r["results"])
         assert m["processing_ms"]>=0
-        assert c.get("/api/health").json()["version"]=="1.1.1"
+        assert c.get("/api/health").json()["version"]=="1.2.0"
 
 def test_mobile_asr_regression_exact_transcript():
     text="AC note cooling Landmark library 4:00 PM"

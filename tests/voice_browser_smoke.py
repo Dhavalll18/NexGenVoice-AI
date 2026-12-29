@@ -53,6 +53,7 @@ with sync_playwright() as p:
     screenshot(page,"voice-details")
     spoken(page,"Problem AC not cooling landmark library four PM")
     assert_result(page,"rescheduled")
+    page.locator("#voice-inspection summary").click()
     assert json.loads(page.locator("#voice-json").inner_text())["preferred_slot"]=="16:00"
     assert page.evaluate("spoken.length")>=3
     expect(page.locator("#voice-log")).to_contain_text("three")

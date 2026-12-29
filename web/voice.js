@@ -15,6 +15,8 @@
   }
   function controls(){
     const active=!!session&&!["done","ended"].includes(session.stage);
+    v("voice").classList.toggle("in-session",active);
+    v("voice").classList.toggle("has-result",!!session?.evidence);
     const awaiting=talkable();
     const processing=session?.stage==="processing";
     v("voice-start").disabled=!fixtures||active||!canSpeak&&!Recognition;
@@ -44,7 +46,7 @@
     if(speaker==="agent")session.lastReply=text;
   }
   function waitForInput(detail){
-    status(talkable()?"awaiting":"done",detail|| (talkable()?tr("Speak or type your response.","बोलकर या लिखकर जवाब दें।"):"Simulation completed. Start another to try a new mock visit."));
+    status(talkable()?"awaiting":"done",detail|| (talkable()?tr("Speak or type your response.","बोलकर या लिखकर जवाब दें।"):"Call complete. Start another anytime."));
   }
   function speak(text,autoListen=false,force=false){
     stopAudio();
@@ -62,7 +64,7 @@
         else waitForInput(!ok?"Audio playback unavailable. You can still read and type.":undefined);
       };
       u.onend=()=>finish(true);u.onerror=()=>finish(false);
-      status("speaking",tr("AI is speaking. You can also read the transcript.","AI बोल रहा है। जवाब स्क्रीन पर भी पढ़ सकते हैं।"));
+      status("speaking",tr("AI is speaking…","AI बोल रहा है…"));
       timer=setTimeout(()=>{if(token===generation){stopAudio();waitForInput("Audio timed out. Use text or try Listen.")}},25000);
       speechSynthesis.speak(u);
     }catch{stopAudio();waitForInput("Audio playback unavailable. Use the transcript.")}
@@ -72,7 +74,7 @@
     stopAudio();const token=generation;
     try{
       const r=new Recognition();recognition=r;r.lang=session.language==="hi"?"hi-IN":"en-IN";r.interimResults=true;r.continuous=false;
-      r.onstart=()=>{if(recognition===r&&token===generation)status("listening",tr("Listening now. Speak clearly.","अब सुन रहे हैं। साफ़ बोलें।"))};
+      r.onstart=()=>{if(recognition===r&&token===generation)status("listening",tr("Listening. Speak clearly.","सुन रहे हैं। साफ़ बोलें।"))};
       r.onresult=e=>{
         if(recognition!==r||token!==generation)return;
         let final="",interim="";
@@ -91,7 +93,7 @@
     if(!fixtures||session&& !["done","ended"].includes(session.stage))return;
     stopAudio();
     session={visit_id:v("voice-visit").value,language:v("voice-language").value,mode,stage:"menu",state:"awaiting",choice:null,lastReply:"",turns:[],speechInputs:0,attempts:[],startedAt:new Date().toISOString(),evidence:null};
-    v("voice-log").replaceChildren();v("voice-result").hidden=true;v("voice-inspection").hidden=true;v("voice-export-actions").hidden=true;v("voice-message").value="";
+    v("voice-log").replaceChildren();v("voice-result").hidden=true;v("voice-inspection").hidden=true;v("voice-inspection").open=false;v("voice-export-actions").hidden=true;v("voice-message").value="";
     v("voice-message").placeholder=tr("Confirm, cancel or reschedule","एक, दो या तीन बोलें");
     const prompt=core.prompts[session.language].menu;append("agent",prompt);speak(prompt,mode==="voice");
   }
@@ -113,7 +115,7 @@
     }
   }
   async function submitGraph(message){
-    const s=session;s.stage="processing";stateLock(true);status("processing","Running LangGraph calling, detail and decision agents…");
+    const s=session;s.stage="processing";stateLock(true);status("processing","Checking your request…");
     try{
       const result=await api("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({calls:[{visit_id:s.visit_id,language:s.language,key:s.choice.key,choice_transcript:s.choice.choice_transcript,utterance:message}]})});
       latest=result;activeResult=result.results[0];render();
@@ -127,10 +129,20 @@
       v("voice-export-actions").hidden=false;
       const reply=[a.faq?.answer,a.response].filter(Boolean).join(" ");
       append("agent",reply);
-      v("voice-result").innerHTML='<div class="result">'+badge(a.status,kind(a.status))+'<p>'+escapeHtml(a.reason)+'</p>'+(a.assigned?'<p>Assigned: '+escapeHtml(a.assigned.slot+" / "+a.assigned.technician)+'</p>':"")+(a.alternatives?.length?'<p>Alternatives: '+a.alternatives.map(x=>escapeHtml(x.slot+" / "+x.technician)).join(", ")+'</p>':"")+(a.waitlist?'<p>Waitlist offer: '+escapeHtml(a.waitlist.customer+" / "+a.waitlist.slot)+'</p>':"")+'<p class="fine">Simulation run: '+escapeHtml(result.run_id)+'</p></div>';
+      const friendlyTime=slot=>{
+        if(!slot)return "";
+        const [hour,min]=slot.split(":").map(Number);
+        return (hour%12||12)+":"+String(min).padStart(2,"0")+" "+(hour<12?"AM":"PM");
+      };
+      const techName=id=>fixtures?.technicians?.find(t=>t.id===id)?.name??id;
+      const success=["confirmed","rescheduled","cancelled"].includes(a.status);
+      const assignment=a.assigned?'<strong class="result-time">'+escapeHtml(friendlyTime(a.assigned.slot))+'</strong><p class="result-meta">'+escapeHtml(techName(a.assigned.technician))+' · '+escapeHtml(a.assigned.technician)+'</p>':'<p>'+escapeHtml(a.reason)+'</p>';
+      const wait=a.waitlist?'<div class="result-note"><strong>Waitlist offer</strong><span>'+escapeHtml(a.waitlist.customer+" · "+friendlyTime(a.waitlist.slot))+'</span></div>':"";
+      const alternatives=a.alternatives?.length?'<div class="result-note"><strong>Available</strong><span>'+a.alternatives.map(x=>escapeHtml(friendlyTime(x.slot)+" / "+x.technician)).join(", ")+'</span></div>':"";
+      v("voice-result").innerHTML='<div class="result '+(success?"success-result":"")+'"><div class="result-top">'+badge(a.status,kind(a.status))+(success?'<span class="result-icon" aria-label="Successful decision">✓</span>':"")+'</div>'+assignment+wait+alternatives+'</div>';
       v("voice-result").hidden=false;v("voice-inspection").hidden=false;
       v("voice-json").textContent=JSON.stringify(a.details??{},null,2);v("voice-extract-mode").textContent=a.model??"not-used";
-      v("voice-audit").innerHTML=a.events.map(e=>'<div class="auditrow"><b>'+escapeHtml(e.agent)+'</b><p>'+escapeHtml(e.message)+'</p></div>').join("")+(a.faq?'<div class="auditrow"><b>RAG: '+escapeHtml(a.faq.source??"No match")+'</b><p>'+escapeHtml(a.faq.answer)+'</p></div>':"")+Object.entries(result.stores??{}).map(([k,val])=>'<div class="store-row"><span>'+escapeHtml(k)+'</span>'+badge(val,val==="saved"?"good":"warn")+'</div>').join("");
+      v("voice-audit").innerHTML='<div class="auditrow"><b>Simulation run</b><p>'+escapeHtml(result.run_id)+'</p></div>'+a.events.map(e=>'<div class="auditrow"><b>'+escapeHtml(e.agent)+'</b><p>'+escapeHtml(e.message)+'</p></div>').join("")+(a.faq?'<div class="auditrow"><b>RAG: '+escapeHtml(a.faq.source??"No match")+'</b><p>'+escapeHtml(a.faq.answer)+'</p></div>':"")+Object.entries(result.stores??{}).map(([k,val])=>'<div class="store-row"><span>'+escapeHtml(k)+'</span>'+badge(val,val==="saved"?"good":"warn")+'</div>').join("");
       if(retry){
         // Each attempt is a fresh synthetic graph run; no mutation from a failed attempt.
         // Retain the raw text for easy editing, but never silently merge ambiguous details.
@@ -156,7 +168,8 @@
   }));
   window.addEventListener("pagehide",stopAudio);
   function initialize(data){
-    v("voice-visit").innerHTML=data.visits.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.id+" · "+x.customer+" · "+x.appliance+" · "+x.slot)+'</option>').join("");
+    v("voice-visit").innerHTML=data.visits.map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.id+" · "+x.appliance+" · "+x.slot)+'</option>').join("");
+    if(data.visits.some(x=>x.id==="V05"))v("voice-visit").value="V05";
     controls();
   }
   v("voice-capability").textContent="Browser speech: "+(canSpeak?"speaker available":"speaker unavailable")+" · "+(Recognition?"microphone recognition supported":"recognition unavailable")+". Availability depends on device and permissions.";

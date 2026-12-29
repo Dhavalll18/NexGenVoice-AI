@@ -27,13 +27,15 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 Open http://127.0.0.1:8000. Click **Run 10-visit demo** or choose an individual scenario.
 ### Interactive voice call mode
+
+**v1.2.0:** Mobile-first reviewer console with simplified overview, voice controls that compact during a call, a prominent appointment outcome, and collapsible agent audit/JSON. Select **Start voice demo** from the overview or **Voice call** in the navigation. The default mock visit is the AC visit V05, which matches the sample rescheduling utterance. The existing LangGraph decisions, safety checks, export evidence and all eight assignment cases are preserved.
 Click **Voice call**, choose a mock visit and English or Hindi, and select **Start voice call**.
 The browser reads the menu aloud (speech synthesis), listens for a spoken menu choice,
 then asks for the appliance problem, landmark and requested slot. For example, say
 “three” followed by “Problem AC not cooling landmark library four PM”. The response
 is submitted to the same FastAPI/LangGraph workflow; the final decision is spoken aloud,
 with live transcript, extraction JSON and agent audit. Click **Listen** to retry if needed,
-or **Start text simulation** and use the keypad and typing fallback.
+or **Use text instead** and use the keypad and typing fallback.
 
 Browser speech availability depends on the browser, installed voices, network and permission.
 Use HTTPS or localhost for microphone access. Browser recognition may use its provider's online
