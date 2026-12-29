@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#f4f5fa"><title>NexGenVoice AI — Voice operations</title><link rel="stylesheet" href="/styles.css?v=1.2.1"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#f4f5fa"><title>NexGenVoice AI — Voice operations</title><link rel="stylesheet" href="/styles.css?v=1.2.2"></head>
 <body>
 <div class="shell">
 <aside class="sidebar">
@@ -46,8 +46,8 @@
    <div class="voice-top"><div class="call-identity"><div class="call-avatar"><span class="mini-wave">≋</span></div><div><h2>NexGenVoice</h2><small>AI service agent</small></div></div><span id="voice-state" class="chip" aria-live="polite">Ready</span></div>
    <div class="call-stage"><div id="voice-orb" class="voice-orb" data-state="idle" aria-hidden="true"><div class="voice-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><p id="voice-state-detail" class="voice-detail" role="status" aria-live="polite">Choose a visit and start.</p></div>
    <div class="voice-settings" id="voice-settings"><div class="voice-fields"><div><label for="voice-visit">Customer visit</label><select id="voice-visit" disabled><option>Loading…</option></select></div><div><label for="voice-language">Language</label><select id="voice-language"><option value="en">English (India)</option><option value="hi">हिन्दी (India)</option></select></div></div></div>
-   <div class="voice-start"><button id="voice-start" class="primary" disabled><span aria-hidden="true">◉</span> Start voice call</button><button id="voice-text-start" class="secondary" disabled>Use text instead</button><button id="voice-stop" class="end-button" hidden>End call</button></div>
-   <details class="voice-privacy"><summary>Microphone & privacy</summary><p>Browser speech recognition and synthesis may use the browser provider's service. Use mock details only. NexGenVoice does not store audio or place phone calls.</p><div id="voice-capability" class="fine">Checking speech support…</div></details>
+   <div class="voice-start"><button id="voice-start" class="primary" disabled><span aria-hidden="true">◉</span> Start voice call</button><button id="voice-text-start" class="secondary" disabled>Use text instead</button><button id="voice-mic" class="primary live-mic" hidden>◉ Speak now</button><button id="voice-stop" class="end-button" hidden>End call</button></div>
+   <details class="voice-privacy"><summary>Microphone & privacy</summary><p>Starting a voice call briefly checks microphone access. Browser speech recognition and synthesis may use the browser provider's service. Use mock details only. NexGenVoice does not store audio or place phone calls.</p><div id="voice-capability" class="fine">Checking speech support…</div></details>
   </article>
   <article class="panel voice-transcript">
    <div class="panel-head transcript-head"><div><h2>Conversation</h2><p>Live transcript</p></div><button id="voice-replay" class="secondary compact-button" disabled aria-label="Play last reply">▶ Replay</button></div>
@@ -86,4 +86,4 @@
 <div id="toast" role="status" aria-live="polite"></div>
 </main>
 </div>
-<script src="/voice-core.js"></script><script src="/app.js?v=1.2.1"></script><script src="/voice.js?v=1.2.1"></script></body></html>
+<script src="/voice-core.js?v=1.2.2"></script><script src="/app.js?v=1.2.2"></script><script src="/voice.js?v=1.2.2"></script></body></html>

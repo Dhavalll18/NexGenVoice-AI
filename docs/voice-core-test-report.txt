@@ -1,20 +1,28 @@
-✔ spoken menu: "one" (1.35063ms)
-✔ spoken menu: "एक" (0.274386ms)
-✔ spoken menu: "Press 7" (0.219966ms)
-✔ spoken menu: "तीन" (0.130553ms)
-✔ spoken menu: "३" (0.144474ms)
-✔ spoken menu: "reschedule" (0.299714ms)
-✔ spoken menu: "cancel my visit" (0.212515ms)
-✔ spoken menu: "don't cancel" (0.19606ms)
-✔ spoken menu: "Do not call me again" (0.266204ms)
-✔ spoken menu: "There is a burning smell" (0.422856ms)
-✔ spoken menu: "" (0.138194ms)
-✔ spoken menu: "maybe cancel" (0.149972ms)
-ℹ tests 12
+✔ spoken menu: "one" (1.651756ms)
+✔ spoken menu: "एक" (0.330219ms)
+✔ spoken menu: "Press 7" (0.207407ms)
+✔ spoken menu: "तीन" (0.10771ms)
+✔ spoken menu: "३" (0.14893ms)
+✔ spoken menu: "reschedule" (0.451408ms)
+✔ spoken menu: "cancel my visit" (0.321526ms)
+✔ spoken menu: "don't cancel" (0.215539ms)
+✔ spoken menu: "Do not call me again" (0.217892ms)
+✔ spoken menu: "There is a burning smell" (0.248888ms)
+✔ spoken menu: "" (0.142711ms)
+✔ spoken menu: "maybe cancel" (0.238844ms)
+✔ spoken menu: "three three three" (0.099287ms)
+✔ spoken menu: "3, 3" (0.078707ms)
+✔ spoken menu: "three two" (0.075933ms)
+✔ spoken menu: "I want to reschedule" (0.097915ms)
+✔ spoken menu: "three please" (0.053399ms)
+✔ spoken menu: "please say three" (0.048852ms)
+✔ spoken menu: "I would like to reschedule" (0.066759ms)
+✔ spoken menu: "not three" (0.065146ms)
+ℹ tests 20
 ℹ suites 0
-ℹ pass 12
+ℹ pass 20
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 137.877695
+ℹ duration_ms 128.923345

@@ -11,13 +11,14 @@ async function until(fn){for(let i=0;i<300;i++){if(fn())return;await delay(25)}t
  const make=()=>({textContent:"",innerHTML:"",value:"",hidden:false,disabled:false,dataset:{},children:[],classList:{toggle(){},contains(){return true}},append(...args){this.children.push(...args)},replaceChildren(){this.children=[]},addEventListener(){}});
  const elements=new Map();
  const v=id=>{if(!elements.has(id))elements.set(id,make());return elements.get(id)};
- const spoken=[];let rec,latest=null,activeResult=null;
+ const spoken=[];let rec,latest=null,activeResult=null,permissionRequests=0,tracksStopped=0,holdTts=false,savedEvidence=null;
  const sandbox={console,fixtures,latest:null,activeResult:null,busy:false,NexGenVoiceCore:core,setTimeout,clearTimeout,
-    SpeechRecognition:class{start(){rec=this;this.onstart?.()}abort(){}},
+    SpeechRecognition:class{start(){rec=this;this.onstart?.();this.onaudiostart?.()}abort(){}},
+    navigator:{mediaDevices:{getUserMedia:async()=>{permissionRequests++;return{getTracks:()=>[{stop(){tracksStopped++}}]}}}},
     SpeechSynthesisUtterance:class{constructor(text){this.text=text}},
-    speechSynthesis:{getVoices:()=>[],speak(u){spoken.push({text:u.text,lang:u.lang});setTimeout(()=>u.onend?.(),10)},cancel(){}},
+    speechSynthesis:{getVoices:()=>[],speak(u){spoken.push({text:u.text,lang:u.lang});if(!holdTts)setTimeout(()=>u.onend?.(),10)},cancel(){}},
     document:{getElementById:v,createElement:make,createTextNode:x=>x,querySelectorAll:()=>[],addEventListener(){}},
-    addEventListener(){},stateLock(x){sandbox.busy=x},escapeHtml:x=>String(x),
+    addEventListener(){},downloadEvidence(_name,evidence){savedEvidence=evidence},stateLock(x){sandbox.busy=x},escapeHtml:x=>String(x),
     badge:x=>String(x),kind:()=>"",render(){latest=sandbox.latest;activeResult=sandbox.activeResult},
     api:(url,opts)=>fetch(base+url,opts).then(async r=>{if(!r.ok)throw Error(await r.text());return r.json()})};
  sandbox.window=sandbox;vm.createContext(sandbox);vm.runInContext(fs.readFileSync("web/voice.js","utf8"),sandbox);
@@ -42,6 +43,25 @@ async function until(fn){for(let i=0;i<300;i++){if(fn())return;await delay(25)}t
  setup("V01","en","text");v("voice-message").value="3";v("voice-send").onclick();
  for(let i=0;i<3;i++){v("voice-message").value="Landmark library 4 PM";v("voice-send").onclick();await until(()=>activeResult?.status==="needs_clarification"&&!sandbox.busy&&(i===2?v("voice-state").textContent==="Review needed":v("voice-state").textContent==="Your turn"))}
  cases.push("Two clarification retries then final human review");
+ setup("V05","en","voice");await until(()=>v("voice-state").textContent==="Listening");
+ assert(permissionRequests>0&&tracksStopped===permissionRequests);assert(!v("voice-mic").hidden);
+ let oldRec=rec;oldRec.onerror({error:"no-speech"});oldRec.onend?.();await until(()=>rec!==oldRec&&v("voice-state").textContent==="Listening");
+ await say("three three three");await say("AC not cooling Landmark library 4 p.m.");await result("rescheduled");
+ v("export-voice").onclick();assert(savedEvidence.speech_events.some(e=>e.event==="recognition-no-speech"));assert(savedEvidence.speech_events.some(e=>e.event==="audio-start"));assert.equal(activeResult.transcript[1].text,"three three three");
+ cases.push("Initial permission warm-up, no-speech reconnect and repeated three -> real reschedule with diagnostics");
+ setup("V05","en","voice");await until(()=>v("voice-state").textContent==="Listening");oldRec=rec;oldRec.onend();await until(()=>rec!==oldRec&&v("voice-state").textContent==="Listening");await say("I want to reschedule");await say("AC not cooling Landmark library 4 PM");await result("rescheduled");
+ cases.push("Silent recognition end auto-reconnects; natural reschedule command works");
+ setup("V05","en","voice");await say("tree");await until(()=>v("voice-state").textContent==="Listening"&&spoken.at(-1).text.includes("didn't catch"));await say("three");await say("AC not cooling Landmark library 4 PM");await result("rescheduled");
+ cases.push("Unrecognized menu speech prompts again rather than finishing invalid");
+ holdTts=true;setup("V05","en","voice");await until(()=>v("voice-state").textContent==="AI speaking");assert(!v("voice-mic").disabled);
+ v("voice-mic").onclick();await until(()=>v("voice-state").textContent==="Listening");holdTts=false;
+ await say("three");await say("AC not cooling Landmark library 4 PM");await result("rescheduled");
+ cases.push("Speak now interrupts stuck initial TTS and activates recognition");
+ setup("V05","en","voice");await until(()=>v("voice-state").textContent==="Listening");
+ for(let i=0;i<3;i++){oldRec=rec;oldRec.onerror({error:"no-speech"});await until(()=>i===2?v("voice-state").textContent==="Your turn":rec!==oldRec&&v("voice-state").textContent==="Listening")}
+ assert(v("voice-state-detail").textContent.includes("No speech detected"));assert(!v("voice-mic").disabled);
+ v("voice-mic").onclick();await say("three");await say("AC not cooling Landmark library 4 PM");await result("rescheduled");
+ cases.push("Retries bounded; manual recovery works after timeout");
  setup("V09","hi","voice");await say("एक");await say("समस्या पानी लीक लैंडमार्क पार्क दो बजे");await result("confirmed");
  assert.equal(activeResult.assigned.slot,"14:00");assert.equal(spoken.at(-1).lang,"hi-IN");cases.push("Hindi two-turn speech -> actual confirmation");
  setup("V01","en","voice");await until(()=>v("voice-state").textContent==="Listening");rec.onerror({error:"not-allowed"});

@@ -43,3 +43,12 @@ label{font-size:12px;font-weight:650;color:#505970;display:block;margin:13px 0 6
 @media(max-width:680px){#voice.has-result:not(.in-session) .call-stage{display:flex;flex-direction:row;gap:12px;justify-content:flex-start;min-height:0;margin:10px 0 4px}#voice.has-result:not(.in-session) .voice-orb{margin:0;width:53px;height:53px;flex:none}#voice.has-result:not(.in-session) .voice-bars{transform:scale(.52)}#voice.has-result:not(.in-session) .voice-detail{text-align:left;flex:1}#voice.has-result:not(.in-session) .voice-log{max-height:310px}.voice-time-options button{font-size:11px;min-height:38px}}
 
 .voice-orb[data-state="review"]{background:radial-gradient(circle at 35% 30%,#ffd58a,#ad6831 70%);box-shadow:0 0 0 8px #d8995230,0 0 22px #e8a45350,inset 0 1px 1px #fff7}
+
+/* Keep the user's microphone control in the call card, above the transcript. */
+#voice.in-session .voice-start{display:flex;gap:8px;align-items:center}
+#voice.in-session .live-mic{flex:1;min-height:42px;min-width:0;color:#4531ac;background:#fff;border:1px solid #fff}
+#voice.in-session .end-button{min-height:42px;flex:0 0 auto}
+.voice-orb[data-state="preparing"],.voice-orb[data-state="connecting"],.voice-orb[data-state="retrying"]{animation:voice-pulse 1.5s ease-in-out infinite}
+@keyframes voice-pulse{0%,100%{opacity:1}50%{opacity:.69}}
+@media(prefers-reduced-motion:reduce){.voice-orb,.voice-bars i{animation:none!important}}
+@media(max-width:680px){#voice.in-session .live-mic{min-height:40px;font-size:12px;padding:8px 10px}#voice.in-session .end-button{min-height:40px}}

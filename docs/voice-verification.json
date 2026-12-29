@@ -1,5 +1,5 @@
 {
-  "passed": 13,
+  "passed": 18,
   "cases": [
     "English two-turn speech -> actual reschedule",
     "Exact reported Android ASR transcript -> actual reschedule; raw transcript retained",
@@ -8,6 +8,11 @@
     "Android dotted meridiem and note cooling -> actual reschedule",
     "Time-only follow-up retains prior fields; actual reschedule",
     "Two clarification retries then final human review",
+    "Initial permission warm-up, no-speech reconnect and repeated three -> real reschedule with diagnostics",
+    "Silent recognition end auto-reconnects; natural reschedule command works",
+    "Unrecognized menu speech prompts again rather than finishing invalid",
+    "Speak now interrupts stuck initial TTS and activates recognition",
+    "Retries bounded; manual recovery works after timeout",
     "Hindi two-turn speech -> actual confirmation",
     "Permission denied -> typed cancellation",
     "Opt-out -> actual human review",
