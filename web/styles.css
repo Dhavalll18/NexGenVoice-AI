@@ -35,3 +35,11 @@ label{font-size:12px;font-weight:650;color:#505970;display:block;margin:13px 0 6
 #voice.has-result:not(.in-session) .voice-transcript #voice-result{order:2;margin-bottom:11px}
 #voice.has-result:not(.in-session) .voice-transcript #voice-result .result{margin-top:0}
 .case-details{margin-top:0}.case-details[open] .casegrid{margin-top:12px}.scenario-panel .panel-head{margin-bottom:11px}
+
+/* Clarification controls: compact explicit slot choices and scrollable transcript. */
+.voice-log .bubble{flex-shrink:0}.voice-log{overscroll-behavior:contain}
+.voice-time-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:2px 0 8px}
+.voice-time-options button{padding:8px 4px;min-height:36px;font-size:12px;color:var(--accent,#5946c5);white-space:nowrap}
+@media(max-width:680px){#voice.has-result:not(.in-session) .call-stage{display:flex;flex-direction:row;gap:12px;justify-content:flex-start;min-height:0;margin:10px 0 4px}#voice.has-result:not(.in-session) .voice-orb{margin:0;width:53px;height:53px;flex:none}#voice.has-result:not(.in-session) .voice-bars{transform:scale(.52)}#voice.has-result:not(.in-session) .voice-detail{text-align:left;flex:1}#voice.has-result:not(.in-session) .voice-log{max-height:310px}.voice-time-options button{font-size:11px;min-height:38px}}
+
+.voice-orb[data-state="review"]{background:radial-gradient(circle at 35% 30%,#ffd58a,#ad6831 70%);box-shadow:0 0 0 8px #d8995230,0 0 22px #e8a45350,inset 0 1px 1px #fff7}

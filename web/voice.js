@@ -5,7 +5,7 @@
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   const canSpeak=!!window.speechSynthesis && !!window.SpeechSynthesisUtterance;
   let session=null, recognition=null, utterance=null, timer=null, generation=0;
-  const labels={idle:"Ready",awaiting:"Your turn",speaking:"AI speaking",listening:"Listening",processing:"Agents working",done:"Completed",error:"Needs attention"};
+  const labels={idle:"Ready",awaiting:"Your turn",speaking:"AI speaking",listening:"Listening",processing:"Agents working",done:"Completed",review:"Review needed",error:"Needs attention"};
   const talkable=()=>session && ["menu","details"].includes(session.stage);
   const tr=(en,hi)=>session?.language==="hi"?hi:en;
   function status(state,detail) {
@@ -24,6 +24,7 @@
     v("voice-visit").disabled=!fixtures||active;v("voice-language").disabled=active;
     v("voice-stop").hidden=!active;v("voice-stop").disabled=processing;
     v("voice-input-area").hidden=!awaiting;v("voice-keypad").hidden=session?.stage!=="menu";
+    v("voice-time-options").hidden=!(awaiting && session?.stage==="details" && session?.missingTime);
     v("voice-listen").disabled=!awaiting||!Recognition||session?.state==="speaking"||session?.state==="listening";
     v("voice-send").disabled=!awaiting;v("voice-replay").disabled=!canSpeak||!session?.lastReply||processing||session?.state==="listening"||session?.state==="speaking";
     ["menu","details","result"].forEach((step,i)=>{
@@ -46,6 +47,9 @@
     if(speaker==="agent")session.lastReply=text;
   }
   function waitForInput(detail){
+    if(!talkable()&&session?.evidence?.backend_result?.results?.[0]?.status==="needs_clarification"){
+      status("review",tr("Original appointment unchanged. Human review needed.","पुरानी बुकिंग नहीं बदली। मानव समीक्षा आवश्यक है।"));return;
+    }
     status(talkable()?"awaiting":"done",detail|| (talkable()?tr("Speak or type your response.","बोलकर या लिखकर जवाब दें।"):"Call complete. Start another anytime."));
   }
   function speak(text,autoListen=false,force=false){
@@ -92,7 +96,7 @@
   function start(mode){
     if(!fixtures||session&& !["done","ended"].includes(session.stage))return;
     stopAudio();
-    session={visit_id:v("voice-visit").value,language:v("voice-language").value,mode,stage:"menu",state:"awaiting",choice:null,lastReply:"",turns:[],speechInputs:0,attempts:[],startedAt:new Date().toISOString(),evidence:null};
+    session={visit_id:v("voice-visit").value,language:v("voice-language").value,mode,stage:"menu",state:"awaiting",choice:null,lastReply:"",turns:[],speechInputs:0,attempts:[],detailTurns:[],missingTime:false,startedAt:new Date().toISOString(),evidence:null};
     v("voice-log").replaceChildren();v("voice-result").hidden=true;v("voice-inspection").hidden=true;v("voice-inspection").open=false;v("voice-export-actions").hidden=true;v("voice-message").value="";
     v("voice-message").placeholder=tr("Confirm, cancel or reschedule","एक, दो या तीन बोलें");
     const prompt=core.prompts[session.language].menu;append("agent",prompt);speak(prompt,mode==="voice");
@@ -115,20 +119,22 @@
     }
   }
   async function submitGraph(message){
-    const s=session;s.stage="processing";stateLock(true);status("processing","Checking your request…");
+    const s=session;const previous=s.detailTurns.slice(-2);s.detailTurns.push(message);s.stage="processing";stateLock(true);status("processing","Checking your request…");
     try{
-      const result=await api("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({calls:[{visit_id:s.visit_id,language:s.language,key:s.choice.key,choice_transcript:s.choice.choice_transcript,utterance:message}]})});
+      const result=await api("/api/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({calls:[{visit_id:s.visit_id,language:s.language,key:s.choice.key,choice_transcript:s.choice.choice_transcript,utterance:message,previous_utterances:previous}]})});
       latest=result;activeResult=result.results[0];render();
       const a=activeResult;
       const retry=a.status==="needs_clarification" && ["1","3"].includes(s.choice.key)
           && (!a.details?.problem || !a.details?.landmark || !a.details?.preferred_slot)
           && s.attempts.length<2;
       s.attempts.push(result);
-      s.stage=retry?"details":"done";
+      s.stage=retry?"details":"done";s.missingTime=retry&&!a.details?.preferred_slot;
       s.evidence={scope:"Synthetic browser conversation; speech event source is client-reported, not independent proof of physical audio",started_at:s.startedAt,completed_at:new Date().toISOString(),mode:s.mode,language:s.language,visit_id:s.visit_id,speech_recognition_turns:s.speechInputs,input_turns:s.turns,backend_attempts:s.attempts,backend_result:result};
       v("voice-export-actions").hidden=false;
       const reply=[a.faq?.answer,a.response].filter(Boolean).join(" ");
-      append("agent",reply);
+      const finalClarification=a.status==="needs_clarification"&&!retry;
+      const finalMessage=finalClarification?tr("I could not confirm the details. Your original appointment is unchanged. A human can review it.","विवरण की पुष्टि नहीं हुई। पुरानी बुकिंग नहीं बदली है। मानव विशेषज्ञ समीक्षा कर सकते हैं।"):reply;
+      append("agent",finalMessage);
       const friendlyTime=slot=>{
         if(!slot)return "";
         const [hour,min]=slot.split(":").map(Number);
@@ -140,18 +146,17 @@
       const wait=a.waitlist?'<div class="result-note"><strong>Waitlist offer</strong><span>'+escapeHtml(a.waitlist.customer+" · "+friendlyTime(a.waitlist.slot))+'</span></div>':"";
       const alternatives=a.alternatives?.length?'<div class="result-note"><strong>Available</strong><span>'+a.alternatives.map(x=>escapeHtml(friendlyTime(x.slot)+" / "+x.technician)).join(", ")+'</span></div>':"";
       v("voice-result").innerHTML='<div class="result '+(success?"success-result":"")+'"><div class="result-top">'+badge(a.status,kind(a.status))+(success?'<span class="result-icon" aria-label="Successful decision">✓</span>':"")+'</div>'+assignment+wait+alternatives+'</div>';
-      v("voice-result").hidden=false;v("voice-inspection").hidden=false;
+      v("voice-result").hidden=false;v("voice-inspection").hidden=false;v("voice-log").scrollTop=v("voice-log").scrollHeight;
       v("voice-json").textContent=JSON.stringify(a.details??{},null,2);v("voice-extract-mode").textContent=a.model??"not-used";
       v("voice-audit").innerHTML='<div class="auditrow"><b>Simulation run</b><p>'+escapeHtml(result.run_id)+'</p></div>'+a.events.map(e=>'<div class="auditrow"><b>'+escapeHtml(e.agent)+'</b><p>'+escapeHtml(e.message)+'</p></div>').join("")+(a.faq?'<div class="auditrow"><b>RAG: '+escapeHtml(a.faq.source??"No match")+'</b><p>'+escapeHtml(a.faq.answer)+'</p></div>':"")+Object.entries(result.stores??{}).map(([k,val])=>'<div class="store-row"><span>'+escapeHtml(k)+'</span>'+badge(val,val==="saved"?"good":"warn")+'</div>').join("");
       if(retry){
-        // Each attempt is a fresh synthetic graph run; no mutation from a failed attempt.
-        // Retain the raw text for easy editing, but never silently merge ambiguous details.
-        v("voice-message").value=message;
-        const prompt=tr("Please repeat the complete issue, landmark and time, or edit your last response. Your previous reservation is unchanged.","कृपया पूरी समस्या, लैंडमार्क और समय दोबारा बताएं, या पिछला जवाब सुधारें। पुरानी बुकिंग नहीं बदली है।");
-        append("agent",prompt);
-        if(v("voice").classList.contains("active"))speak(reply+" "+prompt,s.mode==="voice");
+        // Previous raw answers travel with the next request; the backend retains only
+        // supplied, non-conflicting fields. Ask about the missing field, not everything.
+        v("voice-message").value="";
+        v("voice-message").placeholder=s.missingTime?tr("4 PM","शाम चार बजे"):!a.details?.problem?tr("AC not cooling","पानी लीक"):tr("Nearby landmark","नज़दीकी लैंडमार्क");
+        if(v("voice").classList.contains("active"))speak(reply,s.mode==="voice");
         else waitForInput();
-      }else if(v("voice").classList.contains("active"))speak(reply,false);else status("done","Simulation completed. Open the voice tab to review.");
+      }else if(v("voice").classList.contains("active"))speak(finalMessage,false);else status("done","Simulation completed. Open the voice tab to review.");
     }catch(e){s.stage="ended";status("error","Request failed: "+e.message+". Review the server before starting again.");}
     finally{stateLock(false);controls()}
   }
@@ -162,6 +167,7 @@
   v("voice-replay").onclick=()=>{if(session?.lastReply)speak(session.lastReply,false,true)};
   v("voice-no-answer").onclick=()=>accept("",true);
   v("export-voice").onclick=()=>{if(session?.evidence&&typeof downloadEvidence==="function")downloadEvidence("nexgenvoice-voice-"+session.evidence.backend_result.run_id+".json",session.evidence)};
+  document.querySelectorAll("[data-voice-time]").forEach(el=>el.onclick=()=>accept(el.dataset.voiceTime,false,"time_selection"));
   document.querySelectorAll("[data-voice-key]").forEach(el=>el.onclick=()=>accept(el.dataset.voiceKey==="none"?"":el.dataset.voiceKey,el.dataset.voiceKey==="none","keypad"));
   document.querySelectorAll("[data-tab],[data-go]").forEach(el=>el.addEventListener("click",()=>{
     if((el.dataset.tab||el.dataset.go)!=="voice"&&session&&session.stage!=="processing"){stopAudio();if(talkable())waitForInput("Audio paused. Return to resume your session.")}

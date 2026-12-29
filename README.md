@@ -43,11 +43,11 @@ speech service; use only the synthetic fixtures. Audio is not recorded or upload
 FastAPI service. Each conversation is one independent mock run, not a live phone call or
 production booking. The candidate reported completing a quick test on the separate mobile preview. The hosted application was independently tested through the browser with typed English and Hindi input; physical microphone/audio playback on this hosted version is still not independently verified.
 
-**Mobile speech resilience (v1.1.1):** A candidate-provided Android screenshot showed the transcript `AC note cooling Landmark library 4:00 PM` resulting in clarification. A narrow, appliance-scoped ASR homophone correction now recognizes this case while preserving the original transcript and logging the correction in the detail-agent audit. Incomplete details prompt up to two retries with editable previous input; attempts remain independent synthetic graph runs and are included in the evidence export. A final unresolved call retains the booking for human review. The exact reported transcript and retry behavior pass local HTTP graph regression tests; live physical speech after this fix requires a new phone test.
+**Mobile speech resilience (v1.1.1–v1.2.1):** A candidate-provided Android screenshot showed the transcript `AC note cooling Landmark library 4:00 PM` resulting in clarification. A narrow, appliance-scoped ASR homophone correction now recognizes this case while preserving the original transcript and logging the correction in the detail-agent audit. Android screenshots also exposed dotted meridiems (4:00 p.m., 4 p.m.) and the homophone “for PM”. These are normalized with auditable corrections. Incomplete details prompt up to two targeted retries: the same-session raw answers are supplied to the backend, which retains previously provided non-conflicting fields. A missing time can be answered with a spoken time alone or a slot button. Each attempt begins with the original synthetic schedule and is included in the evidence export. An ambiguous or unsupported time never inherits an old slot. A final unresolved call retains the booking for human review. The exact reported transcript and retry behavior pass local HTTP graph regression tests; live physical speech after this fix requires a new phone test.
 
-**Voice regression evidence:** [controller results](docs/voice-verification.json) (10/10; simulated
+**Voice regression evidence:** [controller results](docs/voice-verification.json) (13/13; simulated
 DOM and Web Speech boundary, real API and LangGraph), [spoken menu tests](docs/voice-core-test-report.txt)
-(12/12), and [Python tests](docs/pytest-report.txt) (31/31). Optional full Chromium smoke:
+(12/12), and [Python tests](docs/pytest-report.txt) (43/43). Optional full Chromium smoke:
 ```bash
 # With the app running on port 8099:
 node tests/voice_controller.test.cjs

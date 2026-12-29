@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#f4f5fa"><title>NexGenVoice AI — Voice operations</title><link rel="stylesheet" href="/styles.css?v=1.2.0"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="theme-color" content="#f4f5fa"><title>NexGenVoice AI — Voice operations</title><link rel="stylesheet" href="/styles.css?v=1.2.1"></head>
 <body>
 <div class="shell">
 <aside class="sidebar">
@@ -55,7 +55,7 @@
    <div id="voice-log" class="voice-log" aria-live="polite"><div class="empty compact-empty"><div class="empty-icon">≋</div><b>Ready when you are</b><p>Conversation appears here once you start.</p></div></div>
    <div id="voice-input-area" class="voice-input-area" hidden>
     <div id="voice-keypad" class="voice-keypad" hidden><button class="secondary" data-voice-key="1"><b>1</b><span>Confirm</span></button><button class="secondary" data-voice-key="2"><b>2</b><span>Cancel</span></button><button class="secondary" data-voice-key="3"><b>3</b><span>Reschedule</span></button><div class="keypad-extras"><button class="subtle" data-voice-key="7">7 · Invalid key</button><button class="subtle" id="voice-no-answer">No answer</button></div></div>
-    <label for="voice-message">Speak or type your response</label>
+    <div id="voice-time-options" class="voice-time-options" hidden><button class="secondary" data-voice-time="9 AM">9 AM</button><button class="secondary" data-voice-time="10 AM">10 AM</button><button class="secondary" data-voice-time="2 PM">2 PM</button><button class="secondary" data-voice-time="4 PM">4 PM</button></div><label for="voice-message">Speak or type your response</label>
     <textarea id="voice-message" rows="2" maxlength="2000" placeholder="Type your response…"></textarea>
     <div class="voice-input-actions"><button id="voice-listen" class="secondary">◉ Listen</button><button id="voice-send" class="primary">Send →</button></div>
     <p id="voice-interim" class="fine" aria-live="polite"></p>
@@ -86,4 +86,4 @@
 <div id="toast" role="status" aria-live="polite"></div>
 </main>
 </div>
-<script src="/voice-core.js"></script><script src="/app.js?v=1.2.0"></script><script src="/voice.js?v=1.2.0"></script></body></html>
+<script src="/voice-core.js"></script><script src="/app.js?v=1.2.1"></script><script src="/voice.js?v=1.2.1"></script></body></html>

@@ -8,7 +8,7 @@ from uuid import uuid4
 from typing import TypedDict, Any
 from copy import deepcopy
 from .models import CallInput
-from .intelligence import extract_details, faq_retrieve, normalize_speech, SLOTS
+from .intelligence import extract_details, faq_retrieve, normalize_speech, merge_clarifications, SLOTS
 from langgraph.graph import StateGraph, START, END
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -79,13 +79,15 @@ def calling(s:State):
     return {"initial_key":key,"effective_key":effective,"events":event(s,"Calling agent",f"Recorded initial input: {key!r}; effective: {effective!r}"),"transcript":transcript}
 
 def details(s:State):
-    c=s["call"];text=c.get("utterance","");d,mode=extract_details(text);faq=faq_retrieve(d.question)
+    c=s["call"];text=c.get("utterance","");previous=c.get("previous_utterances",[]);d,mode=extract_details(text);d,carried=merge_clarifications(previous,d,text);faq=faq_retrieve(d.question)
     tr=list(s["transcript"]);hi=c.get("language")=="hi"
     tr += [{"speaker":"agent","text":"कृपया समस्या, लैंडमार्क और पसंदीदा समय बताएं।" if hi else "Please tell me the appliance issue, address landmark, and preferred time."}]
+    for prior in previous: tr += [{"speaker":"customer","text":prior}]
     if text: tr += [{"speaker":"customer","text":text}]
     if faq: tr += [{"speaker":"agent","text":faq["answer"]}]
     _, corrections = normalize_speech(text)
     audit_message = f"Structured details extracted using {mode}; FAQ {'matched' if faq and faq['found'] else 'not matched' if faq else 'not requested'}"
+    if carried: audit_message += "; Retained customer-provided clarification context: " + ", ".join(carried)
     if corrections and mode.startswith("offline"):
         audit_message += "; ASR correction: " + "; ".join(corrections) + "; original transcript retained"
     return {"details":d.model_dump(),"model":mode,"faq":faq,"transcript":tr,"events":event(s,"Detail agent",audit_message)}
@@ -116,7 +118,13 @@ def decide(s:State):
     elif d.get("intent")=="unclear" or not d.get("preferred_slot"):
         status,reason,response,handoff="needs_clarification","Preferred time missing or ambiguous; retain current reservation.",say("Please confirm an exact available time: 9 AM, 10 AM, 2 PM or 4 PM.","कृपया सही समय चुनें: 9, 10, 2 या 4 बजे।"),True
     elif not d.get("problem") or not d.get("landmark"):
-        status,reason,response,handoff="needs_clarification","Problem or landmark missing; no invented details.",say("Please share the appliance issue and a landmark.","कृपया समस्या और लैंडमार्क बताएं।"),True
+        if d.get("problem"):
+            prompt=say("What is the nearby landmark?","नज़दीकी लैंडमार्क क्या है?")
+        elif d.get("landmark"):
+            prompt=say("What is the appliance issue?","उपकरण में क्या समस्या है?")
+        else:
+            prompt=say("Please share the appliance issue and a landmark.","कृपया समस्या और लैंडमार्क बताएं।")
+        status,reason,response,handoff="needs_clarification","Problem or landmark missing; no invented details.",prompt,True
     elif row is None:
         status,reason,response,handoff="needs_clarification","No active reservation exists for this visit.",say("A human will check your reservation.","मानव विशेषज्ञ बुकिंग की जाँच करेंगे।"),True
     else:
@@ -134,7 +142,8 @@ def decide(s:State):
             assigned=dict(row)
             status="rescheduled" if key=="3" or (original["technician"],original["slot"])!=preferred else "confirmed"
             reason="Confirmed structured details and reserved a conflict-free technician slot."
-            response=say(f"Your visit is booked for {slot}.",f"आपकी विज़िट {slot} पर बुक है।")
+            display_time=datetime.strptime(slot,"%H:%M").strftime("%I:%M %p").lstrip("0")
+            response=say(f"Your visit is booked for {display_time}.",f"आपकी विज़िट {display_time} पर बुक है।")
     # Hold ambiguous reservations while labelling them for the operator.
     if row and status not in ("cancelled","confirmed","rescheduled"):
         row["status"]="human_review" if handoff else "pending_retry"

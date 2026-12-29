@@ -31,10 +31,16 @@ async function until(fn){for(let i=0;i<300;i++){if(fn())return;await delay(25)}t
  assert.equal(activeResult.details.problem,"AC not cooling");assert.equal(activeResult.assigned.slot,"16:00");assert(activeResult.events.some(e=>e.message.includes("ASR correction")));cases.push("Exact reported Android ASR transcript -> actual reschedule; raw transcript retained");
  setup("V01","en","text");v("voice-message").value="3";v("voice-send").onclick();v("voice-message").value="Landmark library 4 PM";v("voice-send").onclick();
  await until(()=>activeResult?.status==="needs_clarification"&&v("voice-state").textContent==="Your turn"&&!sandbox.busy);
- assert.equal(v("voice-message").value,"Landmark library 4 PM");assert(!v("voice-input-area").hidden);
- v("voice-message").value="AC not cooling landmark library 4 PM";v("voice-send").onclick();await result("rescheduled");cases.push("Clarification retains editable input and accepts corrected full details");
+ assert.equal(v("voice-message").value,"");assert(!v("voice-input-area").hidden);
+ v("voice-message").value="AC not cooling";v("voice-send").onclick();await result("rescheduled");cases.push("Clarification retains known slot/landmark and accepts issue-only reply");
+ setup("V05","en","voice");await say("three");await say("AC not cooling Landmark library for PM");await result("rescheduled");
+ assert.equal(activeResult.assigned.slot,"16:00");cases.push("Android homophone for PM -> actual reschedule");
+ setup("V05","en","voice");await say("three");await say("AC note cooling Landmark library 4 p.m.");await result("rescheduled");
+ assert.equal(activeResult.assigned.slot,"16:00");cases.push("Android dotted meridiem and note cooling -> actual reschedule");
+ setup("V05","en","voice");await say("three");await say("AC not cooling Landmark library");await until(()=>!sandbox.busy&&v("voice-state").textContent==="Listening"&&activeResult?.status==="needs_clarification");
+ assert.equal(v("voice-time-options").hidden,false);await say("4:00 p.m.");await result("rescheduled");assert.equal(activeResult.details.landmark,"library");cases.push("Time-only follow-up retains prior fields; actual reschedule");
  setup("V01","en","text");v("voice-message").value="3";v("voice-send").onclick();
- for(let i=0;i<3;i++){v("voice-message").value="Landmark library 4 PM";v("voice-send").onclick();await until(()=>activeResult?.status==="needs_clarification"&&!sandbox.busy&&(i===2?v("voice-state").textContent==="Completed":v("voice-state").textContent==="Your turn"))}
+ for(let i=0;i<3;i++){v("voice-message").value="Landmark library 4 PM";v("voice-send").onclick();await until(()=>activeResult?.status==="needs_clarification"&&!sandbox.busy&&(i===2?v("voice-state").textContent==="Review needed":v("voice-state").textContent==="Your turn"))}
  cases.push("Two clarification retries then final human review");
  setup("V09","hi","voice");await say("एक");await say("समस्या पानी लीक लैंडमार्क पार्क दो बजे");await result("confirmed");
  assert.equal(activeResult.assigned.slot,"14:00");assert.equal(spoken.at(-1).lang,"hi-IN");cases.push("Hindi two-turn speech -> actual confirmation");

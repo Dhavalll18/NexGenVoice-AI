@@ -21,6 +21,20 @@ def normalize_speech(text: str) -> tuple[str, list[str]]:
         return replacement
     normalized = re.sub(r"\b(?:AC|A\.C\.|air conditioner)\s+note\s+cooling\b",
                         correct, text, flags=re.I)
+    # Android speech frequently emits "4:00 p.m.", "4 p.m.", or "for PM".
+    # Only normalize explicit meridiems; don't infer a time from bare numbers.
+    def meridiem(match):
+        original = match.group(0)
+        replacement = match.group(1).upper() + "M"
+        corrections.append(f"{original} → {replacement}")
+        return replacement
+    normalized = re.sub(r"(?<![A-Za-z])([ap])(?:\s*\.\s*|\s+)m\.?(?![A-Za-z])",
+                        meridiem, normalized, flags=re.I)
+    def four_pm(match):
+        corrections.append(f"{match.group(0)} → 4 PM")
+        return "4 PM"
+    normalized = re.sub(r"\bfor\s+pm\b(?=\s*(?:[.,;!?]|$))",
+                        four_pm, normalized, flags=re.I)
     return normalized, corrections
 
 def extract_offline(text: str) -> Details:
@@ -40,6 +54,10 @@ def extract_offline(text: str) -> Details:
         (r"(?<![\w:])(?:4(?::00)?\s*pm|16:00|4\s*बजे|four\s*pm|चार\s+बजे)(?!\w)", "16:00"),
     ]
     matches=[(m.start(),v) for pattern,v in patterns for m in re.finditer(pattern,low)]
+    # A negated time must never be booked as if accepted.
+    if any(re.search(r"\b(?:not|except|avoid|no)\s+(?:at\s+)?$",low[max(0,i-24):i]) for i,_ in matches):
+        ambiguous=True
+        if intent not in ("opt_out","cancel"): intent="unclear"
     slots={v for _,v in matches}
     if len(slots)>1:
         ambiguous=True
@@ -106,6 +124,38 @@ def extract_details(text: str) -> tuple[Details,str]:
                     code = 0
                 print(f"LIVE_DIAGNOSTIC {name} HTTP_{code}", file=sys.stderr)
         return base,"offline-fallback:model-error"
+
+def merge_clarifications(previous: list[str], current: Details, current_text: str) -> tuple[Details,list[str]]:
+    """Carry only supplied fields across same-session clarification turns.
+
+    Never reuse an earlier time after a new ambiguous or unsupported time.
+    Original utterances are retained in the graph transcript and audit.
+    """
+    if not previous:
+        return current, []
+    known=Details()
+    def mentioned_time(raw):
+        normalized,_=normalize_speech(raw)
+        return bool(re.search(r"\b(?:am|pm|time|slot|maybe|sometime|around|morning|afternoon|evening|noon|later)\b|\d{1,2}:\d{2}|\b\d{1,2}\s*(?:am|pm)\b|बजे|समय|शायद",normalized,re.I))
+    for raw in previous:
+        detail=extract_offline(raw)
+        if detail.problem: known.problem=detail.problem
+        if detail.landmark: known.landmark=detail.landmark
+        if detail.preferred_slot or detail.intent=="unclear" or mentioned_time(raw):
+            known.preferred_slot=detail.preferred_slot
+        if detail.urgent: known.urgent=True
+        if detail.intent in ("opt_out","cancel"): known.intent=detail.intent
+    carried=[]
+    merged=current.model_copy(deep=True)
+    for field in ("problem","landmark"):
+        if not getattr(merged,field) and getattr(known,field):
+            setattr(merged,field,getattr(known,field));carried.append(field)
+    if not merged.preferred_slot and known.preferred_slot and merged.intent!="unclear" and not mentioned_time(current_text):
+        merged.preferred_slot=known.preferred_slot;carried.append("preferred_slot")
+    if known.urgent: merged.urgent=True
+    if known.intent=="opt_out" or (known.intent=="cancel" and merged.intent!="opt_out"):
+        merged.intent=known.intent
+    return merged,carried
 
 def faq_retrieve(question: str|None):
     if not question: return None

@@ -125,7 +125,7 @@ def test_demo_metrics_and_evidence():
         assert m["handoffs"]==sum(x["handoff"] for x in r["results"])
         assert m["waitlist_offers"]==sum(bool(x["waitlist"]) for x in r["results"])
         assert m["processing_ms"]>=0
-        assert c.get("/api/health").json()["version"]=="1.2.0"
+        assert c.get("/api/health").json()["version"]=="1.2.1"
 
 def test_mobile_asr_regression_exact_transcript():
     text="AC note cooling Landmark library 4:00 PM"
@@ -144,3 +144,51 @@ def test_asr_does_not_invent_missing_issue_or_time():
     assert r["results"][0]["status"]=="needs_clarification"
     assert next(x for x in r["schedule"] if x["id"]=="V01")["slot"]=="09:00"
     assert not r["results"][0]["waitlist"]
+
+@pytest.mark.parametrize("spoken",[
+    "AC not cooling Landmark library for PM",
+    "AC not cooling Landmark library 4:00 p.m.",
+    "AC note cooling Landmark library 4 p.m.",
+    "AC not cooling Landmark library four P M",
+])
+def test_reported_android_meridiem(spoken):
+    result=simulate([CallInput(visit_id="V05",key="3",utterance=spoken)])
+    a=result["results"][0]
+    assert a["status"]=="rescheduled" and a["assigned"]["slot"]=="16:00"
+    assert a["details"]["problem"]=="AC not cooling" and a["details"]["landmark"]=="library"
+    assert any(t["text"]==spoken for t in a["transcript"])
+    assert any("ASR correction" in e["message"] for e in a["events"])
+
+def test_single_field_clarification_carries_context():
+    initial="AC not cooling Landmark library"
+    first=simulate([CallInput(visit_id="V05",key="3",utterance=initial)])["results"][0]
+    assert first["status"]=="needs_clarification"
+    r=simulate([CallInput(visit_id="V05",key="3",utterance="4:00 p.m.",previous_utterances=[initial])])
+    a=r["results"][0]
+    assert a["status"]=="rescheduled" and a["assigned"]["slot"]=="16:00"
+    assert a["details"]["problem"]=="AC not cooling" and a["details"]["landmark"]=="library"
+    assert any(t["text"]==initial for t in a["transcript"])
+    assert any("Retained customer-provided" in e["message"] for e in a["events"])
+
+def test_missing_problem_only():
+    first="Landmark library 4 PM"
+    a=simulate([CallInput(visit_id="V05",key="3",utterance=first)])["results"][0]
+    assert a["response"]=="What is the appliance issue?"
+    a=simulate([CallInput(visit_id="V05",key="3",utterance="AC not cooling",previous_utterances=[first])])["results"][0]
+    assert a["status"]=="rescheduled" and a["assigned"]["slot"]=="16:00"
+
+@pytest.mark.parametrize("spoken",["not 4 PM","maybe 4 p.m.","4:30 p.m.","9 AM or 4 p.m."])
+def test_ambiguous_correction_never_inherits_old_slot(spoken):
+    r=simulate([CallInput(visit_id="V05",key="3",utterance=spoken,previous_utterances=["Landmark library 4 PM"])])
+    assert r["results"][0]["status"]=="needs_clarification"
+    assert next(v for v in r["schedule"] if v["id"]=="V05")["slot"]=="14:00"
+    assert not r["results"][0]["waitlist"]
+
+def test_time_only_without_context_not_enough():
+    a=simulate([CallInput(visit_id="V05",key="3",utterance="4:00 p.m.")])["results"][0]
+    assert a["status"]=="needs_clarification" and a["details"]["preferred_slot"]=="16:00"
+
+def test_prior_opt_out_and_urgency_not_lost():
+    for prior,expected in [("Stop calling me","opt_out"),("There is a burning smell","urgent_handoff")]:
+        a=simulate([CallInput(visit_id="V05",key="3",utterance="AC not cooling Landmark library 4 PM",previous_utterances=[prior])])["results"][0]
+        assert a["status"]==expected
